@@ -1777,15 +1777,28 @@ async function startServer() {
         return;
       }
 
-      const contentType = String(upstream.headers.get('content-type') || 'video/mp4');
+      const rawContentType = String(upstream.headers.get('content-type') || '').trim();
       const isM3u8 =
-        /mpegurl|m3u8/i.test(contentType) || isLikelyPlaylist;
+        /mpegurl|m3u8/i.test(rawContentType) || isLikelyPlaylist;
 
-      if (!isM3u8 && /(?:text\/html|application\/json)/i.test(contentType)) {
+      if (!isM3u8 && /(?:text\/html|application\/json)/i.test(rawContentType)) {
         upstream.body?.cancel().catch(() => {});
         res.status(502).send('Upstream did not return a valid video stream');
         return;
       }
+
+      const contentType = (() => {
+        if (isM3u8) return 'application/vnd.apple.mpegurl';
+        const isGeneric =
+          !rawContentType ||
+          /^(?:application\/octet-stream|binary\/octet-stream|text\/plain)(?:\s*;|$)/i.test(rawContentType);
+        if (!isGeneric) return rawContentType;
+        const lowerUrl = targetUrl.toLowerCase();
+        if (/\.webm(?:\?|$)/i.test(lowerUrl)) return 'video/webm';
+        if (/\.ts(?:\?|$)/i.test(lowerUrl)) return 'video/mp2t';
+        if (/\.m3u8(?:\?|$)/i.test(lowerUrl)) return 'application/vnd.apple.mpegurl';
+        return 'video/mp4';
+      })();
 
       if (isM3u8) {
         const playlistText = await upstream.text();
@@ -6949,7 +6962,7 @@ async function startServer() {
 
     // TIER 1: Race the fastest direct MP4 / HLS providers immediately at t=0ms
     // WITHOUT waiting on AniList/Kitsu alias lookup or slow/straggler providers!
-    const fastVariants = buildCompactStreamQueryVariants(title, providedAliases, nativeTitle, 2);
+    const fastVariants = buildCompactStreamQueryVariants(title, providedAliases, nativeTitle, 3);
     const fastQuery = fastVariants[0] || title;
     const tier1Tasks: Array<Promise<any>> = [];
 
@@ -6957,7 +6970,11 @@ async function startServer() {
       if (!excludeProviders.has('donghua')) {
         tier1Tasks.push(
           fetchDonghuaSearch(fastQuery).then(async (hits) => {
-            const top = scoreCandidateList(hits, fastVariants)[0];
+            let top = scoreCandidateList(hits, fastVariants)[0];
+            if (!top && fastVariants[1]) {
+              const altHits = await fetchDonghuaSearch(fastVariants[1]);
+              top = scoreCandidateList(altHits, fastVariants)[0];
+            }
             return top ? tryResolveCandidateFast(top.cand, fastVariants) : null;
           })
         );
@@ -6972,8 +6989,9 @@ async function startServer() {
           }),
           fetchAnimeHeavenSearch(fastQuery).then(async (hits) => {
             let top = scoreCandidateList(hits, fastVariants)[0];
-            if (!top && fastVariants[1]) {
-              const altHits = await fetchAnimeHeavenSearch(fastVariants[1]);
+            for (const altQ of fastVariants.slice(1)) {
+              if (top) break;
+              const altHits = await fetchAnimeHeavenSearch(altQ);
               top = scoreCandidateList(altHits, fastVariants)[0];
             }
             return top ? tryResolveCandidateFast(top.cand, fastVariants) : null;
@@ -6993,7 +7011,11 @@ async function startServer() {
       if (!excludeProviders.has('oploverz')) {
         tier1Tasks.push(
           fetchOploverzSearch(fastQuery).then(async (hits) => {
-            const top = scoreCandidateList(hits, fastVariants)[0];
+            let top = scoreCandidateList(hits, fastVariants)[0];
+            if (!top && fastVariants[1]) {
+              const altHits = await fetchOploverzSearch(fastVariants[1]);
+              top = scoreCandidateList(altHits, fastVariants)[0];
+            }
             return top ? tryResolveCandidateFast(top.cand, fastVariants) : null;
           })
         );
@@ -7001,7 +7023,11 @@ async function startServer() {
       if (!excludeProviders.has('samehadaku')) {
         tier1Tasks.push(
           fetchSamehadakuSearch(fastQuery).then(async (hits) => {
-            const top = scoreCandidateList(hits, fastVariants)[0];
+            let top = scoreCandidateList(hits, fastVariants)[0];
+            if (!top && fastVariants[1]) {
+              const altHits = await fetchSamehadakuSearch(fastVariants[1]);
+              top = scoreCandidateList(altHits, fastVariants)[0];
+            }
             return top ? tryResolveCandidateFast(top.cand, fastVariants) : null;
           })
         );
@@ -7013,7 +7039,7 @@ async function startServer() {
       score: scorePayload,
       directGraceMs: 700,
       fallbackGraceMs: 1500,
-      timeoutMs: 4500,
+      timeoutMs: 6000,
     });
     if (tier1Winner && tier1Winner.streamKind === 'video') {
       return tier1Winner;

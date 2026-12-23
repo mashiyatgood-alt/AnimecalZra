@@ -4,6 +4,7 @@ import {
   evaluatePlaybackStallRecovery,
   normalizeProgressAdvance,
   scoreStreamHostReliability,
+  shouldFailoverZeroVideoDimensions,
 } from './streamFailover';
 import { collectUntriedMirrors } from './episodeHelpers';
 
@@ -93,13 +94,85 @@ test('evaluatePlaybackStallRecovery switches direct MP4 mirror when stalled past
   );
 });
 
-test('scoreStreamHostReliability ranks HLS and fast CDNs ahead of throttled hosts', () => {
+test('scoreStreamHostReliability ranks HLS and fast CDNs ahead of throttled hosts and archive.org', () => {
   const hlsScore = scoreStreamHostReliability('https://hls.xtwap.top/video/index.m3u8', 'GDRIVE');
   const ahScore = scoreStreamHostReliability('https://rk.animeheaven.me/video.mp4?abc', 'Global HD');
+  const mp4Score = scoreStreamHostReliability('https://mp4upload.com/embed.mp4', 'MP4');
   const pdScore = scoreStreamHostReliability('https://pixeldrain.com/api/file/vSeZ4dwc', '1080p');
+  const archiveScore = scoreStreamHostReliability('https://archive.org/download/ep1.mp4', 'Archive HD Direct');
 
   assert.ok(hlsScore > ahScore);
-  assert.ok(ahScore > pdScore);
+  assert.ok(ahScore > mp4Score);
+  assert.ok(mp4Score > pdScore);
+  assert.ok(mp4Score > archiveScore);
+});
+
+test('shouldFailoverZeroVideoDimensions flags audio-only black-screen videos without blocking healthy playback', () => {
+  assert.equal(
+    shouldFailoverZeroVideoDimensions({
+      isStreamVideo: true,
+      isPaused: false,
+      isEnded: false,
+      readyState: 3,
+      videoWidth: 0,
+      videoHeight: 0,
+      currentTime: 2.1,
+      elapsedMs: 1200,
+    }),
+    true
+  );
+  assert.equal(
+    shouldFailoverZeroVideoDimensions({
+      isStreamVideo: true,
+      isPaused: false,
+      isEnded: false,
+      readyState: 2,
+      videoWidth: 0,
+      videoHeight: 0,
+      currentTime: 0,
+      elapsedMs: 4200,
+    }),
+    true
+  );
+  assert.equal(
+    shouldFailoverZeroVideoDimensions({
+      isStreamVideo: true,
+      isPaused: false,
+      isEnded: false,
+      readyState: 4,
+      videoWidth: 1280,
+      videoHeight: 720,
+      currentTime: 5.0,
+      elapsedMs: 6000,
+    }),
+    false
+  );
+  assert.equal(
+    shouldFailoverZeroVideoDimensions({
+      isStreamVideo: true,
+      isPaused: true,
+      isEnded: false,
+      readyState: 3,
+      videoWidth: 0,
+      videoHeight: 0,
+      currentTime: 3.0,
+      elapsedMs: 5000,
+    }),
+    false
+  );
+  assert.equal(
+    shouldFailoverZeroVideoDimensions({
+      isStreamVideo: true,
+      isPaused: false,
+      isEnded: false,
+      readyState: 1,
+      videoWidth: 0,
+      videoHeight: 0,
+      currentTime: 0.2,
+      elapsedMs: 5000,
+    }),
+    false
+  );
 });
 
 test('normalizeProgressAdvance detects real forward frame progress', () => {

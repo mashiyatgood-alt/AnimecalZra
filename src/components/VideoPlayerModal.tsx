@@ -57,6 +57,7 @@ import { isFrameBlockedStreamUrl, isSafeEmbedUrl } from '../utils/sankaMapper';
 import {
   evaluatePlaybackStallRecovery,
   normalizeProgressAdvance,
+  shouldFailoverZeroVideoDimensions,
 } from '../utils/streamFailover';
 import { decideStartupResolutionPlan } from '../utils/streamRace';
 import { shouldApplyRemoteSeek } from '../utils/watchParty';
@@ -419,6 +420,9 @@ export function VideoPlayerModal({
   const mirrorProviderRef = useRef<SankaProvider>(item.sankaProvider || 'otakudesu');
   const failoverInFlightRef = useRef<boolean>(false);
   const resolvedStreamKeyRef = useRef<string>('');
+  const resolveInFlightKeyRef = useRef<string>('');
+  const resolveAbortRef = useRef<AbortController | null>(null);
+  const resolveTimersRef = useRef<number[]>([]);
   const sankaStreamUrlRef = useRef<string>('');
   const playbackRateRef = useRef<number>(playbackRate);
   playbackRateRef.current = playbackRate;
@@ -430,6 +434,7 @@ export function VideoPlayerModal({
   const stageRef = useRef<HTMLDivElement | null>(null);
   const bufferingTimerRef = useRef<number>(0);
   const stallSinceMsRef = useRef<number>(0);
+  const zeroDimSinceMsRef = useRef<number>(0);
   const stallRecoveryCountRef = useRef<number>(0);
   const lastUiTimeUpdateMsRef = useRef<number>(0);
   const lastSubClockUpdateMsRef = useRef<number>(0);
@@ -1283,12 +1288,21 @@ export function VideoPlayerModal({
       resolvedStreamKeyRef.current === episodeKey && Boolean(sankaStreamUrlRef.current);
 
     // If background /api/resolve-anime just populated episode IDs while the current episode's
-    // stream is ALREADY playing/resolved, keep playback seamless without aborting or flashing!
-    if (alreadyResolvedForThisEpisode) {
+    // stream is ALREADY playing/resolved OR actively resolving right now, keep it seamless
+    // without aborting the in-flight request or flashing the player!
+    if (alreadyResolvedForThisEpisode || resolveInFlightKeyRef.current === episodeKey) {
       return;
     }
 
+    // Abort any previous in-flight resolution for a different episode/reload
+    resolveAbortRef.current?.abort();
+    resolveAbortRef.current = null;
+    for (const tid of resolveTimersRef.current) window.clearTimeout(tid);
+    resolveTimersRef.current = [];
+    resolveInFlightKeyRef.current = '';
+
     stallSinceMsRef.current = 0;
+    zeroDimSinceMsRef.current = 0;
     stallRecoveryCountRef.current = 0;
     setIsBuffering(false);
     setVideoDuration(0);
@@ -1338,15 +1352,17 @@ export function VideoPlayerModal({
       return;
     }
 
-    let active = true;
+    const isCurrentRequest = () => isMountedRef.current && resolveInFlightKeyRef.current === episodeKey;
+    resolveInFlightKeyRef.current = episodeKey;
     setLoadingStream(true);
 
     const stageTimer1 = window.setTimeout(() => {
-      if (active) setStreamLoadStage('upgrading');
+      if (isCurrentRequest()) setStreamLoadStage('upgrading');
     }, 2200);
     const stageTimer2 = window.setTimeout(() => {
-      if (active) setStreamLoadStage('backup');
+      if (isCurrentRequest()) setStreamLoadStage('backup');
     }, 5500);
+    resolveTimersRef.current = [stageTimer1, stageTimer2];
 
     const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
     const wantsUncensored = !isKidsMode;
@@ -1405,12 +1421,14 @@ export function VideoPlayerModal({
     };
 
     const resolveController = new AbortController();
+    resolveAbortRef.current = resolveController;
     const resolveTimeoutId = window.setTimeout(() => resolveController.abort(), 14000);
+    resolveTimersRef.current.push(resolveTimeoutId);
 
     fetch(endpoint, { signal: resolveController.signal })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (sankaData) => {
-        if (!active) return;
+        if (!isCurrentRequest()) return;
         const primaryApplied = applyStreamData(sankaData);
         if (primaryApplied && sankaData?.streamKind === 'video') {
           return;
@@ -1426,7 +1444,7 @@ export function VideoPlayerModal({
           }
           const altRes = await fetch(titleResolveUrl, { signal: resolveController.signal }).catch(() => null);
           const altData = altRes && altRes.ok ? await altRes.json() : null;
-          if (!active) return;
+          if (!isCurrentRequest()) return;
           if (altData && (!primaryApplied || altData.streamKind === 'video')) {
             if (applyStreamData(altData, altData.provider as SankaProvider | undefined)) return;
           }
@@ -1446,7 +1464,7 @@ export function VideoPlayerModal({
         setStreamError(null);
       })
       .catch(() => {
-        if (!active) return;
+        if (!isCurrentRequest()) return;
         if (offlinePlaybackUrl) {
           resolvedStreamKeyRef.current = episodeKey;
           setSankaStreamUrl(offlinePlaybackUrl);
@@ -1462,16 +1480,14 @@ export function VideoPlayerModal({
         window.clearTimeout(resolveTimeoutId);
         window.clearTimeout(stageTimer1);
         window.clearTimeout(stageTimer2);
-        if (active) setLoadingStream(false);
+        if (resolveInFlightKeyRef.current === episodeKey) {
+          resolveInFlightKeyRef.current = '';
+          if (resolveAbortRef.current === resolveController) {
+            resolveAbortRef.current = null;
+          }
+          if (isMountedRef.current) setLoadingStream(false);
+        }
       });
-
-    return () => {
-      active = false;
-      window.clearTimeout(resolveTimeoutId);
-      window.clearTimeout(stageTimer1);
-      window.clearTimeout(stageTimer2);
-      resolveController.abort();
-    };
   }, [
     activeProvider,
     currentEpisode?.number,
@@ -1485,6 +1501,17 @@ export function VideoPlayerModal({
     item.title,
     streamReloadTick,
   ]);
+
+  // Abort any in-flight stream resolution when modal unmounts
+  useEffect(() => {
+    return () => {
+      resolveInFlightKeyRef.current = '';
+      resolveAbortRef.current?.abort();
+      resolveAbortRef.current = null;
+      for (const tid of resolveTimersRef.current) window.clearTimeout(tid);
+      resolveTimersRef.current = [];
+    };
+  }, []);
 
   // Discover verified full-episode YouTube stream only
   useEffect(() => {
@@ -2126,6 +2153,7 @@ export function VideoPlayerModal({
     }
 
     stallSinceMsRef.current = 0;
+    zeroDimSinceMsRef.current = 0;
     stallRecoveryCountRef.current = 0;
     const streamIsHls = isHlsStreamUrl(sankaStreamUrl);
 
@@ -2133,7 +2161,42 @@ export function VideoPlayerModal({
       const vid = videoRef.current;
       if (!vid || vid.paused || vid.ended || failoverInFlightRef.current) {
         stallSinceMsRef.current = 0;
+        zeroDimSinceMsRef.current = 0;
         return;
+      }
+
+      // Detect silent audio-only black-screen videos (e.g. unsupported codec with videoWidth/videoHeight = 0)
+      if (vid.readyState >= 2 && (vid.videoWidth === 0 || vid.videoHeight === 0)) {
+        if (!zeroDimSinceMsRef.current) {
+          zeroDimSinceMsRef.current = Date.now();
+        }
+        const zeroDimElapsed = Date.now() - zeroDimSinceMsRef.current;
+        if (
+          shouldFailoverZeroVideoDimensions({
+            isStreamVideo: true,
+            isPaused: vid.paused,
+            isEnded: vid.ended,
+            readyState: vid.readyState,
+            videoWidth: vid.videoWidth,
+            videoHeight: vid.videoHeight,
+            currentTime: vid.currentTime,
+            elapsedMs: zeroDimElapsed,
+          })
+        ) {
+          zeroDimSinceMsRef.current = 0;
+          stallSinceMsRef.current = 0;
+          stallRecoveryCountRef.current = 0;
+          setIsBuffering(false);
+          flashControlFeedback(
+            uiLanguage === 'bn'
+              ? 'ভিডিও ফ্রেম আসছে না — কার্যকর HD মিররে সুইচ হচ্ছে...'
+              : 'Switching to working HD video mirror...'
+          );
+          void handleVideoPlaybackFailureRef.current('error');
+          return;
+        }
+      } else if (vid.videoWidth > 0 && vid.videoHeight > 0) {
+        zeroDimSinceMsRef.current = 0;
       }
 
       const moved = normalizeProgressAdvance(lastPlayingTimeRef.current, vid.currentTime, 0.02);
@@ -3167,6 +3230,7 @@ export function VideoPlayerModal({
                         playsInline
                         preload="auto"
                         onLoadedMetadata={(e) => {
+                          zeroDimSinceMsRef.current = 0;
                           e.currentTarget.playbackRate = playbackRate;
                           if (Number.isFinite(e.currentTarget.duration)) {
                             setVideoDuration(e.currentTarget.duration);
@@ -3232,6 +3296,7 @@ export function VideoPlayerModal({
                           }, 850);
                         }}
                         onPlay={(e) => {
+                          zeroDimSinceMsRef.current = 0;
                           e.currentTarget.playbackRate = playbackRate;
                           if (bufferingTimerRef.current) {
                             window.clearTimeout(bufferingTimerRef.current);

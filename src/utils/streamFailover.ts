@@ -67,10 +67,32 @@ export function scoreStreamHostReliability(url: string, label = ''): number {
   if (/r2\.dev|cloudflare|bunnycdn|fastly|cloudfront|akamaized/i.test(combined)) return 95;
   if (/wibufile|animeheaven\.me/i.test(combined)) return 85;
   if (/mp4upload|ok\.ru/i.test(combined)) return 75;
-  if (/archive\.org/i.test(combined)) return 70;
+  if (/archive\.org/i.test(combined)) return 45; // Sometimes hosts HEVC/MPEG-4 Visual audio-only streams in browsers
   if (/pixeldrain\.com/i.test(combined)) return 48; // Often rate-limits mid-episode
   if (/blogger\.com|googlevideo\.com/i.test(combined)) return 35;
   return 60;
+}
+
+export interface ZeroDimensionCheckInput {
+  isStreamVideo: boolean;
+  isPaused: boolean;
+  isEnded: boolean;
+  readyState: number;
+  videoWidth: number;
+  videoHeight: number;
+  currentTime: number;
+  elapsedMs: number;
+}
+
+/**
+ * Detects silent black-screen streams (e.g. unsupported video codec like HEVC/MPEG-4 Visual
+ * where audio advances currentTime with zero error events, leaving videoWidth/videoHeight at 0).
+ */
+export function shouldFailoverZeroVideoDimensions(input: ZeroDimensionCheckInput): boolean {
+  if (!input.isStreamVideo || input.isPaused || input.isEnded) return false;
+  if (input.readyState < 2) return false;
+  if (input.videoWidth > 0 && input.videoHeight > 0) return false;
+  return input.currentTime >= 1.2 || input.elapsedMs >= 4000;
 }
 
 export function normalizeProgressAdvance(

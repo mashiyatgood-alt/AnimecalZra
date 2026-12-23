@@ -117,7 +117,7 @@ test('decideStartupResolutionPlan allows immediate title-race playback when epis
 
 test('buildCompactStreamQueryVariants deduplicates and includes short base title fallback', () => {
   const variants = buildCompactStreamQueryVariants(
-    "Frieren: Beyond Journey's End",
+    "Frieren: Beyond Journey’s End",
     ["Sousou no Frieren", "frieren: beyond journey's end"],
     '葬送のフリーレン',
     3
@@ -126,6 +126,22 @@ test('buildCompactStreamQueryVariants deduplicates and includes short base title
     "Frieren: Beyond Journey's End",
     'Frieren',
     'Sousou no Frieren',
+  ]);
+  const rezero = buildCompactStreamQueryVariants(
+    'Re:ZERO -Starting Life in Another World- Season 4',
+    [],
+    '',
+    3
+  );
+  assert.deepEqual(rezero, [
+    'Re:ZERO -Starting Life in Another World- Season 4',
+    'Re:ZERO',
+  ]);
+  const seasonStrip = buildCompactStreamQueryVariants('Jujutsu Kaisen Season 3', [], '', 3);
+  assert.deepEqual(seasonStrip, [
+    'Jujutsu Kaisen Season 3',
+    'Jujutsu Kaisen',
+    'JujutsuKaisen',
   ]);
   const spaced = buildCompactStreamQueryVariants('DAN DA DAN', [], '', 2);
   assert.deepEqual(spaced, ['DAN DA DAN', 'DANDADAN']);

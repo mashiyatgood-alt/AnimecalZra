@@ -6,7 +6,7 @@
       "tier": "ultimate",
       "status": "whitelisted",
       "role": "super_admin",
-      "lastSeenMs": 1798003695405,
+      "lastSeenMs": 1798022313502,
       "note": "Root Super Admin",
       "uid": "vialFIdfBCQ2YKJp7ITs6LZHrr62",
       "photoUrl": "https://lh3.googleusercontent.com/a/ACg8ocJ9dqURPfjK-tM1lVeMscqdJ84wPTqcDu7BNjTZlViYvbT8lQ=s96-c",
@@ -513,6 +513,78 @@
       "role": "member",
       "lastSeenMs": 1798003704723,
       "createdAtMs": 1798003704723
+    },
+    "playtest1798022201116@example.com": {
+      "uid": "local_playtest179802_yjukpc",
+      "email": "playtest1798022201116@example.com",
+      "displayName": "Play Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798022222560,
+      "createdAtMs": 1798022202533
+    },
+    "playtest1798022272596@example.com": {
+      "uid": "local_playtest179802_q5wv9u",
+      "email": "playtest1798022272596@example.com",
+      "displayName": "Play Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798022303900,
+      "createdAtMs": 1798022273875
+    },
+    "playtest1798022427240@example.com": {
+      "uid": "local_playtest179802_1yhcyf4",
+      "email": "playtest1798022427240@example.com",
+      "displayName": "Play Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798022428638,
+      "createdAtMs": 1798022428638
+    },
+    "playtest1798022481257@example.com": {
+      "uid": "local_playtest179802_598rxo",
+      "email": "playtest1798022481257@example.com",
+      "displayName": "Play Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798022492715,
+      "createdAtMs": 1798022482704
+    },
+    "qatest_1798023362758@example.com": {
+      "uid": "local_qatest17980233_zt8kaq",
+      "email": "qatest_1798023362758@example.com",
+      "displayName": "QA Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798023393981,
+      "createdAtMs": 1798023364001
+    },
+    "qatest_1798023445642@example.com": {
+      "uid": "local_qatest17980234_3gdbzc",
+      "email": "qatest_1798023445642@example.com",
+      "displayName": "QA Tester",
+      "provider": "local_email",
+      "platform": "web",
+      "tier": "free",
+      "status": "active",
+      "role": "member",
+      "lastSeenMs": 1798023456866,
+      "createdAtMs": 1798023446862
     }
   },
   "payments": [],
@@ -530,10 +602,10 @@
     "sponsorCtaUrl": ""
   },
   "adStats": {
-    "totalImpressions": 37,
-    "totalCompletedViews": 30,
-    "totalUnlocks": 30,
-    "lastUpdatedMs": 1798003170957
+    "totalImpressions": 42,
+    "totalCompletedViews": 35,
+    "totalUnlocks": 35,
+    "lastUpdatedMs": 1798023460305
   },
   "customizations": {
     "guest": {
@@ -665,7 +737,7 @@
       "bannerUrl": "https://s4.anilist.co/file/anilistcdn/media/manga/banner/156220-gA9L2wO4sNKw.jpg",
       "isAdult": true,
       "contentRating": "adult",
-      "updatedAtMs": 1798003608551,
+      "updatedAtMs": 1798023065970,
       "updatedBy": "admin"
     }
   },

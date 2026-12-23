@@ -198,27 +198,50 @@ export function buildCompactStreamQueryVariants(
 ): string[] {
   const seen = new Set<string>();
   const out: string[] = [];
+  const normalize = (raw: string) =>
+    String(raw || '')
+      .replace(/[’‘`]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/[–—]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+
   const push = (raw: string) => {
-    const cleaned = String(raw || '').replace(/\s+/g, ' ').trim();
+    const cleaned = normalize(raw);
     if (cleaned.length < 2) return;
     const key = cleaned.toLowerCase();
     if (seen.has(key)) return;
     seen.add(key);
     out.push(cleaned);
   };
-  push(title);
-  // Strip common subtitle decorations like ": Beyond Journey's End" only as fallback variant
-  const shortTitle = String(title || '').split(/[:\-–—]/)[0]?.trim() || '';
-  if (shortTitle.length >= 4 && shortTitle.toLowerCase() !== String(title || '').trim().toLowerCase()) {
+
+  const normalizedTitle = normalize(title);
+  push(normalizedTitle);
+
+  // Strip common subtitle decorations like ": Beyond Journey's End" or " -Starting Life..."
+  // while preserving colon-compound prefixes like "Re:ZERO" (only split on ": " or " -")
+  const shortTitle = normalizedTitle.split(/:\s+|\s+-/)[0]?.trim() || '';
+  if (shortTitle.length >= 4 && shortTitle.toLowerCase() !== normalizedTitle.toLowerCase()) {
     push(shortTitle);
   }
+
+  // Strip trailing sequel/edition tags like "Season 4", "Part 2", "Cour 1", "Final Season", "The Movie", "(2011)"
+  const strippedBase = (shortTitle || normalizedTitle)
+    .replace(/\s*\(\d{4}\)\s*$/i, '')
+    .replace(/\s+(?:the\s+movie|final\s+season|season\s*\d+|part\s*\d+|cour\s*\d+|\d+(?:st|nd|rd|th)\s+season|s\d+)$/i, '')
+    .trim();
+  if (strippedBase.length >= 4 && strippedBase.toLowerCase() !== normalizedTitle.toLowerCase()) {
+    push(strippedBase);
+  }
+
   // Handle stylized spaced titles like "DAN DA DAN" -> "DANDADAN"
-  const compactBase = (shortTitle || title).trim();
+  const compactBase = (strippedBase || shortTitle || normalizedTitle).trim();
   const compactWords = compactBase.split(/\s+/).filter(Boolean);
   if (compactWords.length >= 2 && compactWords.length <= 4 && compactBase.length <= 16) {
     const joined = compactWords.join('');
     if (joined.length >= 4) push(joined);
   }
+
   for (const al of aliases) push(al);
   if (nativeTitle) push(nativeTitle);
   return out.slice(0, Math.max(1, maxCount));
