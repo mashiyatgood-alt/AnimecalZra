@@ -101,9 +101,9 @@ export function ReleaseScheduleView({
         <button
           type="button"
           onClick={() => setRefreshTick((n) => n + 1)}
-          className="self-start sm:self-auto px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#0e0b16] hover:bg-[#191229] text-[#e9d5ff] border border-[#a855f7]/30 flex items-center gap-2 min-h-[42px] transition-colors"
+          className="self-start sm:self-auto px-4 py-2.5 text-xs font-semibold rounded-xl bg-[#0e0b16] hover:bg-[#191229] text-[#e9d5ff] border border-[#a855f7]/30 flex items-center gap-2 min-h-[42px] whitespace-nowrap shrink-0 transition-colors"
         >
-          <RefreshCw className={`w-4 h-4 text-[#c084fc] ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+          <RefreshCw className={`w-4 h-4 text-[#c084fc] shrink-0 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
           <span>{locale === 'bn' ? 'রিফ্রেশ করুন' : 'Sync Schedule'}</span>
         </button>
       </div>

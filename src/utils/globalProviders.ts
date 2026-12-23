@@ -347,8 +347,15 @@ export function isExplicitComickEntry(raw: any): boolean {
   return isExplicitGlobalTitleOrGenre(String(raw?.title || ''), genreNames);
 }
 
-export function mapComickSearchEntry(raw: any, index = 0): MediaItem | null {
-  if (!raw || isExplicitComickEntry(raw)) return null;
+export function mapComickSearchEntry(
+  raw: any,
+  index = 0,
+  opts?: { includeAdult?: boolean }
+): MediaItem | null {
+  if (!raw) return null;
+  const includeAdult = opts?.includeAdult !== false;
+  const isExplicit = isExplicitComickEntry(raw);
+  if (!includeAdult && isExplicit) return null;
   const slug = String(raw.slug || '').trim();
   const title = cleanSankaTitle(String(raw.title || '').trim());
   if (!slug || !title) return null;
@@ -395,7 +402,8 @@ export function mapComickSearchEntry(raw: any, index = 0): MediaItem | null {
     episodeCount: 0,
     chapterCount: chapCount,
     sourceLabel: 'ComicK Global HD',
-    contentRating: ratingTag === 'suggestive' ? 'suggestive' : 'safe',
+    isAdult: isExplicit,
+    contentRating: isExplicit ? 'adult' : ratingTag === 'suggestive' ? 'suggestive' : 'safe',
   };
 }
 

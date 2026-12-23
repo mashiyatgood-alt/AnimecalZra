@@ -192,7 +192,7 @@ export function TopNav({
     <>
       <header className="sticky top-0 z-40 h-14 sm:h-16 md:h-[72px] soraka-themed-header backdrop-blur-md">
         <FestivalHeaderBackdrop />
-        <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4 relative z-10 min-w-0">
+        <div className="max-w-[1600px] mx-auto h-full px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-1.5 sm:gap-2.5 xl:gap-3 relative z-10 min-w-0">
           {/* Zone 1: Brand Logo */}
           <button
             type="button"
@@ -213,90 +213,88 @@ export function TopNav({
                   img.src = '/pwa-192x192.png';
                 }
               }}
-              className="h-7 sm:h-9 2xl:h-10 w-auto object-contain drop-shadow-[0_2px_14px_rgba(var(--soraka-accent-rgb),0.4)] transition-transform duration-300 group-hover:scale-[1.04]"
+              className="h-6 sm:h-8 2xl:h-9 w-auto object-contain drop-shadow-[0_2px_14px_rgba(var(--soraka-accent-rgb),0.4)] transition-transform duration-300 group-hover:scale-[1.04]"
             />
           </button>
 
           {/* Zone 2: Clean Editorial Unboxed Navigation Links */}
           <nav
             aria-label="Primary navigation"
-            className="hidden xl:flex relative items-center gap-1 2xl:gap-2 px-1 shrink-0"
+            className="hidden xl:flex items-center justify-center min-w-0 flex-1"
           >
-            <FestivalNavPillGarland />
-            {navItems.map((item) => {
-              const isActive = activeRoute === item.id;
-              const Icon = item.icon;
-              return (
+            <div className="relative inline-flex items-center gap-0.5 2xl:gap-1.5 px-1">
+              <FestivalNavPillGarland />
+              {navItems.map((item) => {
+                const isActive = activeRoute === item.id;
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={item.label}
+                    aria-label={item.label}
+                    onClick={() => {
+                      playUiSound('navigate');
+                      onNavigate(item.id);
+                    }}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={`relative z-10 px-2 2xl:px-3 py-1.5 2xl:py-2 text-[11.5px] 2xl:text-[13px] font-semibold rounded-xl transition-all duration-200 flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0 ${
+                      isActive
+                        ? 'soraka-nav-glow text-white bg-white/[0.08]'
+                        : 'text-[#A6ACBA] hover:text-white hover:bg-white/[0.05]'
+                    }`}
+                  >
+                    <Icon
+                      className={`w-3.5 h-3.5 2xl:w-4 2xl:h-4 shrink-0 transition-colors ${
+                        isActive ? 'text-[var(--soraka-accent-2)]' : 'opacity-80'
+                      }`}
+                      aria-hidden="true"
+                    />
+                    <span>{item.compactLabel || item.label}</span>
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="soraka-nav-underline absolute left-2.5 right-2.5 -bottom-1 h-[2px] rounded-full"
+                      />
+                    )}
+                  </button>
+                );
+              })}
+
+              {canAccessAdminConsole && (
                 <button
-                  key={item.id}
                   type="button"
-                  onClick={() => {
-                    playUiSound('navigate');
-                    onNavigate(item.id);
-                  }}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={`relative px-2.5 2xl:px-3.5 py-2 text-xs 2xl:text-[13px] font-semibold rounded-xl transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                    isActive
-                      ? 'soraka-nav-glow text-white bg-white/[0.08]'
-                      : 'text-[#A6ACBA] hover:text-white hover:bg-white/[0.05]'
+                  title={isSuperAdmin ? 'Admin Console' : userRole === 'moderator' ? 'Moderator Console' : userRole === 'staff' ? 'Staff Console' : 'Admin Console'}
+                  onClick={() => onNavigate('admin')}
+                  aria-current={activeRoute === 'admin' ? 'page' : undefined}
+                  className={`relative z-10 ml-0.5 px-2 2xl:px-3 py-1.5 2xl:py-2 text-[11.5px] 2xl:text-[13px] font-bold rounded-xl transition-all duration-200 flex items-center gap-1 2xl:gap-1.5 whitespace-nowrap shrink-0 ${
+                    activeRoute === 'admin'
+                      ? 'text-white bg-rose-500/20'
+                      : 'text-[#f0abfc] hover:text-white hover:bg-white/[0.05]'
                   }`}
                 >
-                  <Icon
-                    className={`w-3.5 h-3.5 2xl:w-4 2xl:h-4 shrink-0 transition-colors ${
-                      isActive ? 'text-[var(--soraka-accent-2)]' : 'opacity-80'
-                    }`}
-                    aria-hidden="true"
-                  />
-                  {item.compactLabel ? (
-                    <>
-                      <span className="2xl:hidden">{item.compactLabel}</span>
-                      <span className="hidden 2xl:inline">{item.label}</span>
-                    </>
-                  ) : (
-                    <span>{item.label}</span>
-                  )}
-                  {isActive && (
+                  <Wrench className="w-3.5 h-3.5 shrink-0 text-[var(--soraka-accent-2)]" aria-hidden="true" />
+                  <span>{isSuperAdmin ? 'Admin' : userRole === 'moderator' ? 'Mod' : userRole === 'staff' ? 'Staff' : 'Admin'}</span>
+                  {activeRoute === 'admin' && (
                     <span
                       aria-hidden="true"
-                      className="soraka-nav-underline absolute left-3 right-3 -bottom-1 h-[2px] rounded-full"
+                      className="absolute left-2.5 right-2.5 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-rose-500 to-[#d946ef] shadow-[0_0_10px_rgba(244,63,94,0.65)]"
                     />
                   )}
                 </button>
-              );
-            })}
-
-            {canAccessAdminConsole && (
-              <button
-                type="button"
-                onClick={() => onNavigate('admin')}
-                aria-current={activeRoute === 'admin' ? 'page' : undefined}
-                className={`relative ml-1 px-2.5 2xl:px-3 py-2 text-xs 2xl:text-[13px] font-bold rounded-xl transition-all duration-200 flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                  activeRoute === 'admin'
-                    ? 'text-white bg-rose-500/20'
-                    : 'text-[#f0abfc] hover:text-white hover:bg-white/[0.05]'
-                }`}
-              >
-                <Wrench className="w-3.5 h-3.5 shrink-0 text-[var(--soraka-accent-2)]" aria-hidden="true" />
-                <span>{isSuperAdmin ? 'Admin' : userRole === 'moderator' ? 'Mod' : userRole === 'staff' ? 'Staff' : 'Admin'}</span>
-                {activeRoute === 'admin' && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute left-3 right-3 -bottom-1 h-[2px] rounded-full bg-gradient-to-r from-rose-500 to-[#d946ef] shadow-[0_0_10px_rgba(244,63,94,0.65)]"
-                  />
-                )}
-              </button>
-            )}
+              )}
+            </div>
           </nav>
 
           {/* Zone 3: Sleek Translucent Utility Actions & Account */}
-          <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 2xl:gap-1.5 shrink-0">
             {canAccessAdminConsole && (
               <button
                 type="button"
                 onClick={() => onNavigate('admin')}
                 aria-label="Open Admin Console"
                 title={isSuperAdmin ? 'Admin Console' : userRole === 'moderator' ? 'Moderator Console' : userRole === 'staff' ? 'Staff Console' : 'Admin Console'}
-                className={`xl:hidden px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-xl flex items-center justify-center gap-1 min-w-[34px] min-h-[36px] whitespace-nowrap transition-all ${
+                className={`xl:hidden px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-bold rounded-xl flex items-center justify-center gap-1 min-w-[30px] min-h-[34px] whitespace-nowrap transition-all ${
                   activeRoute === 'admin'
                     ? 'bg-rose-500/25 text-white ring-1 ring-rose-400/50'
                     : 'bg-white/[0.05] hover:bg-white/[0.1] text-[#f0abfc]'
@@ -312,10 +310,9 @@ export function TopNav({
                 onClick={() => setIncognitoMode(false)}
                 aria-label={locale === 'bn' ? 'ইনকগনিটো মোড চালু আছে, বন্ধ করতে ট্যাপ করুন' : 'Incognito mode active, click to turn off'}
                 title={locale === 'bn' ? 'ইনকগনিটো চালু — হিস্ট্রি সেভ হবে না' : 'Incognito On — History not saved'}
-                className="p-2 2xl:px-2.5 text-[11px] sm:text-xs font-bold rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 text-emerald-200 flex items-center justify-center gap-1 min-w-[34px] min-h-[36px] whitespace-nowrap transition-colors"
+                className="p-1.5 sm:p-2 text-[11px] sm:text-xs font-bold rounded-xl bg-emerald-500/18 hover:bg-emerald-500/28 text-emerald-200 flex items-center justify-center min-w-[30px] min-h-[34px] whitespace-nowrap transition-colors"
               >
                 <VenetianMask className="w-3.5 h-3.5 text-emerald-300 shrink-0" aria-hidden="true" />
-                <span className="hidden 2xl:inline">{locale === 'bn' ? 'প্রাইভেট' : 'Private'}</span>
               </button>
             )}
 
@@ -324,14 +321,14 @@ export function TopNav({
               onClick={toggleLocale}
               aria-label={locale === 'en' ? 'Switch language to Bengali' : 'Switch language to English'}
               title={locale === 'en' ? 'বাংলায় দেখুন' : 'Switch to English'}
-              className="px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl hover:bg-white/[0.08] text-[#D7DBE6] hover:text-white flex items-center justify-center gap-1 min-w-[34px] min-h-[36px] whitespace-nowrap transition-all active:scale-95"
+              className="px-1.5 sm:px-2 py-1.5 text-[11px] sm:text-xs font-semibold rounded-xl hover:bg-white/[0.08] text-[#D7DBE6] hover:text-white flex items-center justify-center gap-1 min-w-[30px] min-h-[34px] whitespace-nowrap transition-all active:scale-95"
             >
               <Languages className="w-3.5 h-3.5 text-[var(--soraka-accent)] shrink-0" aria-hidden="true" />
               <span className="hidden sm:inline">{locale === 'en' ? 'বাংলা' : 'EN'}</span>
             </button>
 
             {/* Subtle grouped icon actions on desktop */}
-            <div className="hidden sm:flex items-center gap-0.5 rounded-xl bg-white/[0.04] p-0.5">
+            <div className="hidden sm:flex items-center gap-0.5 rounded-xl bg-white/[0.04] p-0.5 shrink-0">
               {onOpenCommandPalette && (
                 <button
                   type="button"
@@ -341,10 +338,9 @@ export function TopNav({
                   }}
                   aria-label={locale === 'bn' ? 'কুইক স্পটলাইট ও কমান্ড খুলুন (Ctrl+K)' : 'Open Quick Command Spotlight (Ctrl+K)'}
                   title={locale === 'bn' ? 'কুইক স্পটলাইট (Ctrl+K)' : 'Quick Command Spotlight (Ctrl+K)'}
-                  className="p-2 2xl:px-2.5 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all min-w-[34px] min-h-[34px] flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-95"
+                  className="p-1.5 2xl:p-2 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all w-8 h-8 flex items-center justify-center active:scale-95"
                 >
                   <Command className="w-3.5 h-3.5 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
-                  <kbd className="hidden 2xl:inline text-[10px] font-mono text-[#9BA1AE]">⌘K</kbd>
                 </button>
               )}
 
@@ -368,7 +364,7 @@ export function TopNav({
                     ? 'সাউন্ড প্যাক, ভলিউম ও লাইভ অ্যাম্বিয়েন্স'
                     : 'Sound packs, volume & live ambience'
                 }
-                className={`p-2 rounded-lg transition-all min-w-[34px] min-h-[34px] flex items-center justify-center gap-1 active:scale-95 ${
+                className={`p-1.5 2xl:p-2 rounded-lg transition-all w-8 h-8 flex items-center justify-center active:scale-95 ${
                   fxOpen
                     ? 'bg-[var(--soraka-accent)]/25 text-white ring-1 ring-[var(--soraka-accent-2)]/45'
                     : soundFxState.enabled
@@ -377,14 +373,7 @@ export function TopNav({
                 }`}
               >
                 {soundFxState.enabled ? (
-                  <>
-                    <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                    <span className="hidden 2xl:flex items-end gap-[2px] h-2.5" aria-hidden="true">
-                      <span className="w-[2px] h-full rounded-full bg-current origin-bottom soraka-eq-bar-1" />
-                      <span className="w-[2px] h-full rounded-full bg-current origin-bottom soraka-eq-bar-2" />
-                      <span className="w-[2px] h-full rounded-full bg-current origin-bottom soraka-eq-bar-3" />
-                    </span>
-                  </>
+                  <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 ) : (
                   <VolumeX className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 )}
@@ -397,19 +386,22 @@ export function TopNav({
                   openWatchPartyLauncher();
                 }}
                 aria-label={locale === 'bn' ? 'ওয়াচ পার্টি রুমে যোগ দিন বা তৈরি করুন' : 'Open Watch Party rooms'}
-                title={locale === 'bn' ? 'Watch Party — বন্ধুদের সাথে অ্যানিমে দেখুন' : 'Watch Party — Co-Watch Live'}
-                className={`relative p-2 2xl:px-2.5 rounded-lg transition-all min-w-[34px] min-h-[34px] flex items-center justify-center gap-1.5 text-xs font-semibold active:scale-95 ${
+                title={
+                  activeWatchPartyCode
+                    ? `Watch Party Active: ${activeWatchPartyCode}`
+                    : locale === 'bn'
+                      ? 'Watch Party — বন্ধুদের সাথে অ্যানিমে দেখুন'
+                      : 'Watch Party — Co-Watch Live'
+                }
+                className={`relative p-1.5 2xl:p-2 rounded-lg transition-all w-8 h-8 flex items-center justify-center active:scale-95 ${
                   activeWatchPartyCode
                     ? 'bg-[var(--soraka-accent)]/25 text-white'
                     : 'text-[#CBD0DA] hover:text-white hover:bg-white/[0.08]'
                 }`}
               >
                 <Users className="w-3.5 h-3.5 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
-                <span className="hidden 2xl:inline">
-                  {activeWatchPartyCode ? activeWatchPartyCode : locale === 'bn' ? 'পার্টি' : 'Party'}
-                </span>
                 {activeWatchPartyCode && (
-                  <span className="2xl:hidden absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#d946ef]" />
+                  <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-[#d946ef]" />
                 )}
               </button>
 
@@ -421,7 +413,7 @@ export function TopNav({
                 }}
                 aria-label={locale === 'bn' ? 'টিভি বা ডিভাইসে কাস্ট করুন' : 'Cast to TV or Device'}
                 title={locale === 'bn' ? 'TV ও মোবাইল কাস্ট' : 'TV & Mobile Cast'}
-                className="p-2 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all min-w-[34px] min-h-[34px] flex items-center justify-center active:scale-95"
+                className="p-1.5 2xl:p-2 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all w-8 h-8 flex items-center justify-center active:scale-95"
               >
                 <Cast className="w-3.5 h-3.5 text-[var(--soraka-accent)]" aria-hidden="true" />
               </button>
@@ -434,7 +426,7 @@ export function TopNav({
                 }}
                 aria-label={locale === 'bn' ? 'থিম ও প্রোফাইল কাস্টমাইজ করুন' : 'Customize Website UI & Profile'}
                 title={locale === 'bn' ? 'থিম ও প্রোফাইল স্টুডিও' : 'Customize UI & Discord Profile'}
-                className="p-2 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all min-w-[34px] min-h-[34px] flex items-center justify-center active:scale-95"
+                className="p-1.5 2xl:p-2 rounded-lg text-[#CBD0DA] hover:text-white hover:bg-white/[0.08] transition-all w-8 h-8 flex items-center justify-center active:scale-95"
               >
                 <Palette className="w-3.5 h-3.5 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
               </button>
@@ -445,7 +437,7 @@ export function TopNav({
               onClick={() => openCustomizationStudio('templates')}
               aria-label={locale === 'bn' ? 'থিম ও প্রোফাইল কাস্টমাইজ করুন' : 'Customize Website UI & Profile'}
               title={locale === 'bn' ? 'থিম ও প্রোফাইল স্টুডিও' : 'Customize UI & Discord Profile'}
-              className="sm:hidden p-2 rounded-xl hover:bg-white/[0.08] text-[#f0abfc] transition-colors min-w-[34px] min-h-[36px] flex items-center justify-center"
+              className="sm:hidden p-1.5 rounded-xl hover:bg-white/[0.08] text-[#f0abfc] transition-colors min-w-[30px] min-h-[34px] flex items-center justify-center"
             >
               <Palette className="w-4 h-4 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
             </button>
@@ -454,7 +446,7 @@ export function TopNav({
               type="button"
               onClick={() => openPricingModal()}
               aria-label="Subscription plans"
-              className={`soraka-swatch-preserve px-2.5 py-1.5 text-[11px] sm:text-xs font-bold rounded-xl flex items-center justify-center gap-1.5 min-w-[34px] min-h-[36px] whitespace-nowrap transition-all active:scale-95 ${
+              className={`soraka-swatch-preserve px-1.5 sm:px-2 2xl:px-2.5 py-1.5 text-[11px] 2xl:text-xs font-bold rounded-xl flex items-center justify-center gap-1 min-w-[30px] min-h-[34px] whitespace-nowrap shrink-0 transition-all active:scale-95 ${
                 subscription.tier === 'free'
                   ? 'soraka-btn-primary text-white'
                   : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 ring-1 ring-amber-400/35'
@@ -479,11 +471,11 @@ export function TopNav({
               aria-expanded={bellOpen}
               aria-haspopup="dialog"
               aria-label={t.notificationsTitle}
-              className="relative p-2 rounded-xl hover:bg-white/[0.08] text-[#CBD0DA] hover:text-white transition-all min-w-[36px] min-h-[36px] flex items-center justify-center active:scale-95"
+              className="relative p-1.5 sm:p-2 rounded-xl hover:bg-white/[0.08] text-[#CBD0DA] hover:text-white transition-all w-8 h-8 sm:w-9 sm:h-9 shrink-0 flex items-center justify-center active:scale-95"
             >
               <Bell className="w-4 h-4" aria-hidden="true" />
               {unreadCount > 0 && (
-                <span className="absolute top-0.5 right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-gradient-to-r from-[#d946ef] to-[#7c3aed] text-[9px] font-extrabold text-white flex items-center justify-center shadow-[0_0_10px_rgba(217,70,239,0.7)]">
+                <span className="absolute top-0.5 right-0.5 min-w-[15px] h-[15px] px-1 rounded-full bg-gradient-to-r from-[#d946ef] to-[#7c3aed] text-[9px] font-extrabold text-white flex items-center justify-center shadow-[0_0_10px_rgba(217,70,239,0.7)]">
                   {unreadCount > 9 ? '9+' : unreadCount}
                 </span>
               )}
@@ -493,7 +485,7 @@ export function TopNav({
               type="button"
               onClick={onAuthClick}
               aria-label="Account and Family Profiles"
-              className="pl-1.5 pr-2.5 py-1 text-xs font-semibold rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[#F4F5F7] transition-all flex items-center gap-2 min-h-[36px] max-w-[140px] active:scale-95"
+              className="pl-1 pr-1 sm:pr-2.5 py-1 text-xs font-semibold rounded-full bg-white/[0.06] hover:bg-white/[0.11] text-[#F4F5F7] transition-all flex items-center gap-1.5 min-h-[34px] max-w-[152px] shrink-0 active:scale-95"
             >
               <span
                 style={
@@ -527,7 +519,7 @@ export function TopNav({
                   aria-label="Kids Safe Mode Active"
                 />
               )}
-              <span className="hidden sm:inline truncate max-w-[76px]">
+              <span className="hidden sm:inline truncate max-w-[92px]">
                 {user
                   ? (activeFamilyProfile && !activeFamilyProfile.isOwner
                       ? activeFamilyProfile.name
@@ -710,7 +702,7 @@ export function TopNav({
                 onNavigate(item.id);
               }}
               aria-current={isActive ? 'page' : undefined}
-              className={`relative min-h-[48px] min-w-[44px] px-1 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-all active:scale-95 ${
+              className={`relative min-h-[48px] min-w-0 w-full px-0.5 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 text-[9.5px] sm:text-[10px] font-semibold transition-all active:scale-95 overflow-hidden ${
                 isActive
                   ? 'text-white'
                   : 'text-[#9BA1AE] hover:text-white'
@@ -728,7 +720,7 @@ export function TopNav({
                 }`}
                 aria-hidden="true"
               />
-              <span className="truncate max-w-full">{item.mobileLabel}</span>
+              <span className="truncate max-w-full leading-tight">{item.mobileLabel}</span>
             </button>
           );
         })}

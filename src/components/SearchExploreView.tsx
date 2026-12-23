@@ -79,7 +79,7 @@ export function SearchExploreView({
     activeFamilyProfile,
   } = usePlatform();
   const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
-  const canIncludeAdult = ageVerified18 && !isKidsMode;
+  const canIncludeAdult = !isKidsMode;
 
   const [query, setQuery] = useState(initialQuery);
   const deferredQuery = useDeferredValue(query);
@@ -152,7 +152,8 @@ export function SearchExploreView({
       origin,
       genre,
       language,
-      includeAdult: wantsAdultBrowse ? '1' : '0',
+      includeAdult: wantsAdultBrowse ? '1' : isKidsMode ? '0' : '1',
+      kidsMode: isKidsMode ? '1' : '0',
     });
     fetch(`/api/universal-search?${params.toString()}`, { signal: controller.signal })
       .then((r) => (r.ok ? r.json() : null))
@@ -219,6 +220,7 @@ export function SearchExploreView({
           genre,
           language,
           includeAdult: canIncludeAdult ? '1' : '0',
+          kidsMode: isKidsMode ? '1' : '0',
         });
         const res = await fetch(`/api/universal-search?${params.toString()}`, {
           signal: controller.signal,
@@ -393,7 +395,7 @@ export function SearchExploreView({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5 self-start">
+        <div className="flex flex-wrap items-center gap-2.5 self-start md:self-end">
           {/* 18+ One-Time Verification Status Control (Search-Only) */}
           {!isKidsMode && (
             canIncludeAdult ? (
@@ -405,9 +407,9 @@ export function SearchExploreView({
                       setMatureHubHidden(false);
                       onOpenMatureHub();
                     }}
-                    className="px-3 py-2 text-xs font-semibold rounded-xl bg-[#a855f7]/20 hover:bg-[#a855f7]/35 text-[#f0abfc] border border-[#d946ef]/40 flex items-center gap-1.5 min-h-[40px] transition-colors"
+                    className="px-3 py-2 text-xs font-semibold rounded-xl bg-[#a855f7]/20 hover:bg-[#a855f7]/35 text-[#f0abfc] border border-[#d946ef]/40 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 transition-colors"
                   >
-                    <ShieldAlert className="w-3.5 h-3.5 text-[#d946ef]" aria-hidden="true" />
+                    <ShieldAlert className="w-3.5 h-3.5 text-[#d946ef] shrink-0" aria-hidden="true" />
                     <span>{isBn ? '১৮+ হাব খুলুন' : 'Open 18+ Hub'}</span>
                   </button>
                 )}
@@ -416,9 +418,9 @@ export function SearchExploreView({
                   onClick={() => revokeAgeVerification18()}
                   aria-label="18+ search unlocked, click to lock"
                   title={isBn ? '১৮+ সার্চ আনলক আছে (লক করতে ট্যাপ করুন)' : '18+ Search Verified (click to lock)'}
-                  className="px-3 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 flex items-center gap-1.5 min-h-[40px] transition-colors"
+                  className="px-3 py-2 text-xs font-semibold rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-200 border border-rose-500/35 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 transition-colors"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
                   <span>{isBn ? '১৮+ সার্চ চালু' : '18+ Search On'}</span>
                 </button>
               </>
@@ -427,9 +429,9 @@ export function SearchExploreView({
                 type="button"
                 onClick={() => setAgeModalOpen(true)}
                 aria-label="Verify 18+ age for mature search results"
-                className="px-3 py-2 text-xs font-semibold rounded-xl bg-[#0e0b16] hover:bg-[#191229] text-[#CBD0DA] border border-white/[0.12] hover:border-rose-400/45 flex items-center gap-1.5 min-h-[40px] transition-colors"
+                className="px-3 py-2 text-xs font-semibold rounded-xl bg-[#0e0b16] hover:bg-[#191229] text-[#CBD0DA] border border-white/[0.12] hover:border-rose-400/45 flex items-center gap-1.5 min-h-[40px] whitespace-nowrap shrink-0 transition-colors"
               >
-                <Lock className="w-3.5 h-3.5 text-rose-400" aria-hidden="true" />
+                <Lock className="w-3.5 h-3.5 text-rose-400 shrink-0" aria-hidden="true" />
                 <span>{isBn ? '১৮+ ভেরিফাই' : '18+ Verify'}</span>
               </button>
             )

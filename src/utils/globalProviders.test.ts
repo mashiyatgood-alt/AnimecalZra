@@ -119,8 +119,21 @@ test('ComicK mappers support Manga/Manhwa/Manhua, filter explicit erotica/hentai
     isExplicitComickEntry({ title: 'Explicit Hentai Work', content_rating: 'erotica' }),
     true
   );
+  // Default uncensored-first allows explicit entries and marks them adult
+  const explicitAllowed = mapComickSearchEntry({
+    slug: 'explicit-work',
+    title: 'Explicit Work',
+    content_rating: 'pornographic',
+  });
+  assert.equal(explicitAllowed?.isAdult, true);
+  assert.equal(explicitAllowed?.contentRating, 'adult');
+  // Opt-in SFW mode (e.g. Kids Mode) still filters explicit entries
   assert.equal(
-    mapComickSearchEntry({ slug: 'bad', title: 'Bad Work', content_rating: 'pornographic' }),
+    mapComickSearchEntry(
+      { slug: 'bad', title: 'Bad Work', content_rating: 'pornographic' },
+      0,
+      { includeAdult: false }
+    ),
     null
   );
 

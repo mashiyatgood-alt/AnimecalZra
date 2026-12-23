@@ -356,15 +356,15 @@ export function MatureHubView({
         </div>
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-[0.18em] text-rose-300">
-            {isBn ? '১৮+ গোপন বিভাগ · নন-এক্সপ্লিসিট' : '18+ Discreet Section · Non-Explicit'}
+            {isBn ? '১৮+ গোপন বিভাগ · এক্সপ্লিসিট ও আনসেন্সরড' : '18+ Discreet Section · Explicit & Uncensored'}
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-white">
             {isBn ? 'ম্যাচিউর ও লেট-নাইট কালেকশন' : 'Mature & Late-Night Collection'}
           </h1>
           <p className="text-sm text-[#9BA1AE] max-w-lg mx-auto leading-relaxed">
             {isBn
-              ? 'এটি একটি আলাদা, গোপন ও নন-এক্সপ্লিসিট ১৮+ বিভাগ (Seinen, Josei, Psychological, Thriller, Horror ও Ecchi রোমান্স)। একবার বয়স ভেরিফাই করলেই মেনুতে আনলক হবে—চাইলে যেকোনো সময় Hide করে রাখতে পারবেন।'
-              : 'Access curated non-explicit mature Anime, Manga, Manhwa, Manhua, and late-night Ecchi & Romance series. This section stays hidden until you verify once, and can be hidden again anytime.'}
+              ? 'এটি একটি আলাদা ১৮+ বিভাগ—এখানে এক্সপ্লিসিট ও আনসেন্সরড অ্যানিমে, মাঙ্গা, মানহোয়া, মানহুয়া, হেন্টাই, এরোটিকা, পর্নহোয়া ও এচ্চি রোমান্স সবই পাওয়া যাবে। চাইলে যেকোনো সময় Hide করে রাখতে পারবেন।'
+              : 'Access explicit & uncensored 18+ Anime, Manga, Manhwa, Manhua, Hentai, Erotica, Pornhwa, Ecchi & Romance series. Hide this section anytime.'}
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
@@ -400,8 +400,8 @@ export function MatureHubView({
         <div className="space-y-1.5">
           <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-rose-300">
             {isBn
-              ? '১৮+ ভেরিফায়েড · গোপন বিভাগ · নন-এক্সপ্লিসিট'
-              : '18+ Verified · Discreet Section · Non-Explicit'}
+              ? '১৮+ বিভাগ · এক্সপ্লিসিট ও আনসেন্সরড'
+              : '18+ Hub · Explicit & Uncensored'}
           </p>
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#F4F5F7] tracking-tight">
             {isBn ? 'ম্যাচিউর ও লেট-নাইট কালেকশন' : 'Mature & Late-Night Collection'}
@@ -543,8 +543,8 @@ export function MatureHubView({
                       ? 'ম্যাচিউর সার্চ রেজাল্ট'
                       : 'Mature Search Matches'
                     : isBn
-                      ? 'রিকমেন্ডেড ম্যাচিউর টাইটেল (নন-এক্সপ্লিসিট)'
-                      : 'Recommended Mature Titles (Non-Explicit)'}
+                      ? 'রিকমেন্ডেড আনসেন্সরড ও ১৮+ টাইটেল'
+                      : 'Recommended Uncensored & 18+ Titles'}
                 </span>
               </span>
               {searchLoading && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#d946ef]" />}
@@ -607,8 +607,8 @@ export function MatureHubView({
             ) : !searchLoading && searchQuery.trim().length >= 2 ? (
               <p className="text-xs text-[#9BA1AE] py-2 text-center">
                 {isBn
-                  ? 'এই নামে কোনো নন-এক্সপ্লিসিট ম্যাচিউর টাইটেল পাওয়া যায়নি।'
-                  : 'No non-explicit mature titles matched that search.'}
+                  ? 'এই নামে কোনো ম্যাচিউর বা আনসেন্সরড টাইটেল পাওয়া যায়নি।'
+                  : 'No mature or uncensored titles matched that search.'}
               </p>
             ) : null}
           </div>
@@ -657,7 +657,7 @@ export function MatureHubView({
 
       {/* Genre Strip + Sort Dropdown (or Live News Refresh Bar) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div role="group" aria-label={tab === 'news' ? 'News category filter' : 'Mature genre filter'} className="flex flex-wrap items-center gap-1.5">
+        <div role="group" aria-label={tab === 'news' ? 'News category filter' : 'Mature genre filter'} className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0 sm:flex-wrap">
           {activeTabMeta.genres.map((g) => {
             const isSelected = genre.toLowerCase() === g.toLowerCase();
             return (
@@ -665,7 +665,7 @@ export function MatureHubView({
                 key={g}
                 type="button"
                 onClick={() => setGenre(g)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors min-h-[34px] ${
+                className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-colors min-h-[34px] whitespace-nowrap shrink-0 ${
                   isSelected
                     ? 'bg-[#a855f7]/25 border-[#d946ef]/60 text-white'
                     : 'bg-[#0e0b16] border-white/[0.08] text-[#9BA1AE] hover:text-white hover:border-[#a855f7]/40'
@@ -772,8 +772,8 @@ export function MatureHubView({
             <div className="rounded-2xl bg-[#0e0b16] border border-white/[0.08] p-8 text-center space-y-2">
               <p className="text-sm text-[#CBD0DA]">
                 {isBn
-                  ? 'এই সার্চে কোনো নন-এক্সপ্লিসিট ম্যাচিউর টাইটেল পাওয়া যায়নি। অন্য নাম বা ছবি সার্চ ব্যবহার করে দেখুন।'
-                  : 'No non-explicit mature titles matched. Try another title or use Image Search.'}
+                  ? 'এই সার্চে কোনো ম্যাচিউর বা আনসেন্সরড টাইটেল পাওয়া যায়নি। অন্য নাম বা ছবি সার্চ ব্যবহার করে দেখুন।'
+                  : 'No mature or uncensored titles matched. Try another title or use Image Search.'}
               </p>
             </div>
           ) : (
@@ -917,7 +917,7 @@ export function MatureHubView({
         isOpen={imageSearchOpen}
         onClose={() => setImageSearchOpen(false)}
         catalog={items}
-        includeAdult={false}
+        includeAdult={true}
         isBn={isBn}
         onSelectMedia={(media) => {
           setImageSearchOpen(false);

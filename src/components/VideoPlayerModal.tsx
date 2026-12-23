@@ -158,6 +158,7 @@ export function VideoPlayerModal({
     user,
     isSuperAdmin,
     ageVerified18,
+    activeFamilyProfile,
     profile,
     progress,
     subscription,
@@ -211,10 +212,8 @@ export function VideoPlayerModal({
     let active = true;
     setResolvingSeries(true);
 
-    const wantsUncensored =
-      Boolean(ageVerified18) ||
-      Boolean(isAdultMediaItem(item)) ||
-      (item.genres || []).some((g) => /ecchi|hentai|erotica|adult|18\+|uncensored/i.test(String(g || '')));
+    const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
+    const wantsUncensored = !isKidsMode;
 
     const resolveParams = new URLSearchParams({
       title: item.title,
@@ -222,7 +221,12 @@ export function VideoPlayerModal({
       aliases: (item.aliases || []).join('|'),
       mediaType: item.mediaType,
     });
-    if (wantsUncensored) resolveParams.set('includeAdult', '1');
+    if (isKidsMode) {
+      resolveParams.set('kidsMode', '1');
+      resolveParams.set('includeAdult', '0');
+    } else if (wantsUncensored) {
+      resolveParams.set('includeAdult', '1');
+    }
 
     const url = item.sankaAnimeId
       ? `/api/sanka/anime/${encodeURIComponent(item.sankaAnimeId)}?provider=${encodeURIComponent(
@@ -1344,10 +1348,8 @@ export function VideoPlayerModal({
       if (active) setStreamLoadStage('backup');
     }, 5500);
 
-    const wantsUncensored =
-      Boolean(ageVerified18) ||
-      Boolean(isAdultMediaItem(item)) ||
-      (item.genres || []).some((g) => /ecchi|hentai|erotica|adult|18\+|uncensored/i.test(String(g || '')));
+    const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
+    const wantsUncensored = !isKidsMode;
 
     const titleResolveParams = new URLSearchParams({
       title: item.title,
@@ -1356,7 +1358,12 @@ export function VideoPlayerModal({
       ep: String(currentEpisode?.number || 1),
       mediaType: item.mediaType,
     });
-    if (wantsUncensored) titleResolveParams.set('includeAdult', '1');
+    if (isKidsMode) {
+      titleResolveParams.set('kidsMode', '1');
+      titleResolveParams.set('includeAdult', '0');
+    } else if (wantsUncensored) {
+      titleResolveParams.set('includeAdult', '1');
+    }
     const titleResolveUrl = `/api/stream/resolve-by-title?${titleResolveParams.toString()}`;
 
     const endpoint =
@@ -1997,12 +2004,8 @@ export function VideoPlayerModal({
         );
       }
 
-      const wantsUncensored =
-        Boolean(ageVerified18) ||
-        Boolean(isAdultMediaItem(item)) ||
-        (item.genres || []).some((g) =>
-          /ecchi|hentai|erotica|adult|18\+|uncensored/i.test(String(g || ''))
-        );
+      const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
+      const wantsUncensored = !isKidsMode;
 
       const excludeProvider = buildExcludeProviderParam(excludeSet);
       const resolveParams = new URLSearchParams({
@@ -2013,7 +2016,12 @@ export function VideoPlayerModal({
         mediaType: item.mediaType,
       });
       if (excludeProvider) resolveParams.set('excludeProvider', excludeProvider);
-      if (wantsUncensored) resolveParams.set('includeAdult', '1');
+      if (isKidsMode) {
+        resolveParams.set('kidsMode', '1');
+        resolveParams.set('includeAdult', '0');
+      } else if (wantsUncensored) {
+        resolveParams.set('includeAdult', '1');
+      }
 
       const altRes = await fetch(`/api/stream/resolve-by-title?${resolveParams.toString()}`).catch(
         () => null

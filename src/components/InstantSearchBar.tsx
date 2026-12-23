@@ -87,7 +87,7 @@ export const InstantSearchBar = memo(function InstantSearchBar({
   onSurpriseMe,
   catalog,
   suggestionTypes,
-  includeAdult = false,
+  includeAdult = true,
   searchMode,
   onSearchModeChange,
   leftBadgeLabel,
@@ -306,7 +306,7 @@ export const InstantSearchBar = memo(function InstantSearchBar({
           <div
             role="group"
             aria-label="Search mode"
-            className="inline-flex items-center p-1 bg-white/[0.04] rounded-xl shrink-0 self-start md:self-auto"
+            className="flex md:inline-flex items-center p-1 bg-white/[0.04] rounded-xl shrink-0 w-full md:w-auto"
           >
             <button
               type="button"
@@ -314,13 +314,13 @@ export const InstantSearchBar = memo(function InstantSearchBar({
                 playUiSound('click');
                 onSearchModeChange('normal');
               }}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap min-h-[38px] transition-all active:scale-95 ${
+              className={`flex-1 md:flex-initial justify-center px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap min-h-[38px] transition-all active:scale-95 ${
                 searchMode === 'normal'
                   ? 'soraka-btn-primary text-white'
                   : 'text-[#9BA1AE] hover:text-white'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
+              <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Normal</span>
             </button>
             <button
@@ -329,13 +329,13 @@ export const InstantSearchBar = memo(function InstantSearchBar({
                 playUiSound('click');
                 onSearchModeChange('universal');
               }}
-              className={`px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap min-h-[38px] transition-all active:scale-95 ${
+              className={`flex-1 md:flex-initial justify-center px-3.5 py-2 text-xs font-semibold rounded-lg flex items-center gap-1.5 whitespace-nowrap min-h-[38px] transition-all active:scale-95 ${
                 searchMode === 'universal'
                   ? 'soraka-btn-primary text-white'
                   : 'text-[#9BA1AE] hover:text-white'
               }`}
             >
-              <Globe className="w-3.5 h-3.5" aria-hidden="true" />
+              <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Universal</span>
             </button>
           </div>
@@ -350,7 +350,7 @@ export const InstantSearchBar = memo(function InstantSearchBar({
 
         {inputSection}
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
           {voiceSupported && (
             <button
               type="button"
@@ -376,7 +376,7 @@ export const InstantSearchBar = memo(function InstantSearchBar({
               }
               className={`${
                 variant === 'inline' ? 'px-3 py-3.5' : 'px-3 py-3'
-              } text-xs sm:text-sm font-semibold rounded-xl border flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[44px] transition-colors ${
+              } text-xs sm:text-sm font-semibold rounded-xl border flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px] transition-colors ${
                 isListening
                   ? 'bg-rose-500/25 border-rose-400 text-rose-200'
                   : 'soraka-btn-glass border-transparent'
@@ -399,8 +399,8 @@ export const InstantSearchBar = memo(function InstantSearchBar({
             aria-label={isBn ? 'ছবি দিয়ে অ্যানিমে খুঁজুন' : 'Search by image'}
             title={isBn ? 'ছবি দিয়ে খুঁজুন (স্ক্রিনশট সার্চ)' : 'Search by image'}
             className={`${
-              variant === 'inline' ? 'px-3 sm:px-3.5 py-3.5' : 'px-3.5 py-3'
-            } text-xs sm:text-sm font-semibold rounded-xl soraka-btn-glass flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[44px]`}
+              variant === 'inline' ? 'px-3 sm:px-3.5 py-3.5' : 'px-3 sm:px-3.5 py-3'
+            } text-xs sm:text-sm font-semibold rounded-xl soraka-btn-glass flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px]`}
           >
             <Camera className="w-4 h-4 text-[var(--soraka-accent)]" aria-hidden="true" />
             <span className="hidden lg:inline">{isBn ? 'ইমেজ সার্চ' : 'Image'}</span>
@@ -408,7 +408,7 @@ export const InstantSearchBar = memo(function InstantSearchBar({
           {variant === 'card' && (
             <button
               type="submit"
-              className="soraka-btn-primary flex-1 md:flex-initial px-6 py-3 text-sm rounded-xl whitespace-nowrap min-h-[44px]"
+              className="soraka-btn-primary flex-1 sm:flex-initial px-4 sm:px-6 py-3 text-sm rounded-xl whitespace-nowrap min-h-[44px]"
             >
               {submitLabel}
             </button>
@@ -424,11 +424,11 @@ export const InstantSearchBar = memo(function InstantSearchBar({
               aria-label={isBn ? 'র‍্যান্ডম অ্যানিমে বা মাঙ্গা সাজেস্ট করুন' : 'Surprise me with a random title'}
               title={surpriseLabel || (isBn ? 'র‍্যান্ডম অ্যানিমে/মাঙ্গা' : 'Surprise Me')}
               className={`${
-                variant === 'inline' ? 'px-3.5 sm:px-4 py-3.5' : 'px-4 py-3'
-              } text-xs sm:text-sm font-semibold rounded-xl soraka-btn-glass flex items-center justify-center gap-1.5 whitespace-nowrap min-h-[44px]`}
+                variant === 'inline' ? 'px-3.5 sm:px-4 py-3.5' : 'px-3 sm:px-4 py-3'
+              } text-xs sm:text-sm font-semibold rounded-xl soraka-btn-glass flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0 min-h-[44px]`}
             >
               <Shuffle className="w-4 h-4 text-[var(--soraka-accent-2)]" aria-hidden="true" />
-              <span className={variant === 'inline' ? 'hidden sm:inline' : ''}>
+              <span className="hidden sm:inline">
                 {surpriseLabel || (isBn ? 'র‍্যান্ডম' : 'Surprise Me')}
               </span>
             </button>

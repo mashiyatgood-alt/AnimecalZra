@@ -123,8 +123,8 @@ export function AgeVerificationModal({
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <p className="text-xs sm:text-sm text-[#CBD0DA] leading-relaxed">
             {isBn
-              ? 'ভেরিফাই করলে মেনুতে একটি আলাদা নন-এক্সপ্লিসিট ১৮+ ম্যাচিউর ও লেট-নাইট কালেকশন (Ecchi, Harem, Seinen, Josei, Psychological, Thriller, Horror ও Romance) আনলক হবে। হোমপেজে এটি কখনোই দেখাবে না—চাইলে যেকোনো সময় Hide বা Lock এবং Incognito মোড ব্যবহার করতে পারবেন।'
-              : 'Verifying once unlocks the discreet, non-explicit 18+ Mature & Late-Night Collection (Ecchi, Harem, Seinen, Josei, Psychological, Thriller, Horror & Romance). It never appears on the homepage and supports Hide/Lock and Incognito Mode anytime.'}
+              ? 'ভেরিফাই করলে মেনুতে ১৮+ ম্যাচিউর ও আনসেন্সরড কালেকশন (এক্সপ্লিসিট, হেন্টাই, এরোটিকা, পর্নহোয়া, Ecchi, Harem, Seinen ও Romance) আনলক হবে। চাইলে যেকোনো সময় Hide বা Lock এবং Incognito মোড ব্যবহার করতে পারবেন।'
+              : 'Verifying unlocks the discreet 18+ Mature & Uncensored Collection (Explicit, Hentai, Erotica, Pornhwa, Ecchi, Harem, Seinen & Romance). You can Hide/Lock it or use Incognito Mode anytime.'}
           </p>
 
           <div className="grid grid-cols-3 gap-2.5">

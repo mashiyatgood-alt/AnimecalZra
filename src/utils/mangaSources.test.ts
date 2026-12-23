@@ -95,3 +95,18 @@ test('mapComickChapterList supports anyLang fallback while preferring English wh
   assert.equal(mapped[1].externalChapterId, 'ck:test-slug:h2-id:2');
   assert.equal(mapped[1].language, 'ID');
 });
+
+test('pickBestMangaMatch prioritizes uncensored and unrated editions over regular editions', () => {
+  const best = pickBestMangaMatch(
+    ['High School DxD'],
+    [
+      { item: 'regular', titles: ['High School DxD'] },
+      { item: 'uncensored', titles: ['High School DxD (Uncensored)'] },
+    ],
+    scoreCandidateAgainstVariants,
+    54
+  );
+  assert.ok(best);
+  assert.equal(best?.item, 'uncensored');
+});
+

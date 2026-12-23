@@ -28,47 +28,50 @@ export const MATURE_HUB_TABS: readonly MatureHubTabMeta[] = [
   {
     id: 'anime',
     label: 'Mature Anime',
-    labelBn: 'ম্যাচিউর অ্যানিমে',
-    subtitle: 'Seinen, Ecchi, Harem, Comedy, Psychological, Thriller & late-night non-explicit anime.',
-    subtitleBn: 'সাইনেইন, এচ্চি, হারেম, কমেডি, সাইকোলজিক্যাল, থ্রিলার ও লেট-নাইট নন-এক্সপ্লিসিট অ্যানিমে।',
-    genres: ['All', 'Ecchi', 'Harem', 'Comedy', 'Seinen', 'Josei', 'Psychological', 'Thriller', 'Horror', 'Romance'],
+    labelBn: 'ম্যাচিউর ও ১৮+ অ্যানিমে',
+    subtitle: 'Uncensored, explicit 18+, Hentai, Ecchi, Harem, Seinen, Psychological, Thriller & late-night anime.',
+    subtitleBn: 'আনসেন্সরড, এক্সপ্লিসিট ১৮+, হেন্টাই, এচ্চি, হারেম, সাইনেইন, সাইকোলজিক্যাল, থ্রিলার ও লেট-নাইট অ্যানিমে।',
+    genres: ['All', 'Uncensored', 'Hentai', 'Ecchi', 'Harem', 'Comedy', 'Seinen', 'Josei', 'Psychological', 'Thriller', 'Horror', 'Romance'],
   },
   {
     id: 'manga',
     label: 'Mature Manga',
-    labelBn: 'ম্যাচিউর মাঙ্গা',
-    subtitle: 'Japanese Seinen, Josei, Ecchi, Harem & non-explicit suggestive manga series.',
-    subtitleBn: 'জাপানিজ সাইনেইন, জোসেই, এচ্চি, হারেম ও নন-এক্সপ্লিসিট সাজেস্টিভ মাঙ্গা সিরিজ।',
-    genres: ['All', 'Ecchi', 'Harem', 'Comedy', 'Seinen', 'Josei', 'Romance', 'Psychological', 'Horror', 'Thriller'],
+    labelBn: 'ম্যাচিউর ও ১৮+ মাঙ্গা',
+    subtitle: 'Uncensored, explicit 18+, Erotica, Hentai, Doujinshi, Seinen, Josei & Ecchi manga series.',
+    subtitleBn: 'আনসেন্সরড, এক্সপ্লিসিট ১৮+, এরোটিকা, হেন্টাই, ডুজিনশি, সাইনেইন, জোসেই ও এচ্চি মাঙ্গা সিরিজ।',
+    genres: ['All', 'Uncensored', 'Erotica', 'Hentai', 'Ecchi', 'Harem', 'Comedy', 'Seinen', 'Josei', 'Romance', 'Psychological', 'Horror'],
   },
   {
     id: 'manhwa',
     label: 'Manhwa & Manhua',
-    labelBn: 'মানহোয়া ও মানহুয়া',
-    subtitle: 'Korean manhwa & Chinese manhua with non-explicit romance, comedy, drama & mature themes.',
-    subtitleBn: 'নন-এক্সপ্লিসিট রোমান্স, কমেডি, ড্রামা ও ম্যাচিউর থিমের কোরিয়ান মানহোয়া ও চাইনিজ মানহুয়া।',
-    genres: ['All', 'Romance', 'Comedy', 'Harem', 'Drama', 'Action', 'Psychological', 'Horror', 'Supernatural', 'Fantasy'],
+    labelBn: 'মানহোয়া ও মানহুয়া (১৮+)',
+    subtitle: 'Uncensored & explicit Korean pornhwa/manhwa and Chinese manhua plus romance, drama & mature themes.',
+    subtitleBn: 'আনসেন্সরড ও এক্সপ্লিসিট কোরিয়ান পর্নহোয়া/মানহোয়া ও চাইনিজ মানহুয়া, রোমান্স, ড্রামা ও ম্যাচিউর থিম।',
+    genres: ['All', 'Uncensored', 'Adult 18+', 'Erotica', 'Romance', 'Comedy', 'Harem', 'Drama', 'Action', 'Psychological', 'Horror'],
   },
   {
     id: 'romance',
-    label: 'Ecchi & Romance',
-    labelBn: 'এচ্চি ও রোমান্স',
-    subtitle: 'Non-explicit suggestive comedy, ecchi, harem & late-night romantic stories.',
-    subtitleBn: 'নন-এক্সপ্লিসিট সাজেস্টিভ কমেডি, এচ্চি, হারেম ও লেট-নাইট রোমান্টিক গল্প।',
-    genres: ['All', 'Ecchi', 'Harem', 'Romance', 'Comedy', 'Drama', 'Supernatural'],
+    label: 'Ecchi & 18+ Romance',
+    labelBn: 'এচ্চি ও ১৮+ রোমান্স',
+    subtitle: 'Uncensored, explicit, suggestive comedy, ecchi, harem & late-night romantic stories.',
+    subtitleBn: 'আনসেন্সরড, এক্সপ্লিসিট, সাজেস্টিভ কমেডি, এচ্চি, হারেম ও লেট-নাইট রোমান্টিক গল্প।',
+    genres: ['All', 'Uncensored', 'Erotica', 'Ecchi', 'Harem', 'Romance', 'Comedy', 'Drama', 'Supernatural'],
   },
   {
     id: 'news',
     label: 'Latest & News',
     labelBn: 'নতুন ও নিউজ',
-    subtitle: 'Live airing, upcoming & freshly updated non-explicit mature anime, manga, manhwa & manhua releases.',
-    subtitleBn: 'চলমান, আসছে এবং সদ্য আপডেট হওয়া নন-এক্সপ্লিসিট ম্যাচিউর অ্যানিমে, মাঙ্গা, মানহোয়া ও মানহুয়ার লাইভ নিউজ ফিড।',
+    subtitle: 'Live airing, upcoming & freshly updated uncensored & mature anime, manga, manhwa & manhua releases.',
+    subtitleBn: 'চলমান, আসছে এবং সদ্য আপডেট হওয়া আনসেন্সরড ও ম্যাচিউর অ্যানিমে, মাঙ্গা, মানহোয়া ও মানহুয়ার লাইভ নিউজ ফিড।',
     genres: ['All', 'Airing Now', 'Upcoming', 'Fresh Manga', 'Fresh Manhwa'],
   },
 ] as const;
 
-const EXPLICIT_BLOCK_RE =
-  /\b(hentai|pornographic|pornhwa|erotica|doujinshi|dojinshi|unofficial fanbook|sex hypnosis|r-18 doujin|xxx|explicit sex|smut|eroge)\b/i;
+const UNCENSORED_TITLE_RE =
+  /\b(uncensored|no[\s-]*sensor|unrated|uncut|decensored|at-?x|bd[\s-]*rip|bd|blu-?ray)\b/i;
+
+const EXPLICIT_ALLOW_RE =
+  /\b(hentai|pornographic|pornhwa|erotica|doujinshi|dojinshi|xxx|smut|eroge|adult\s*18\+|r-?18|uncensored|unrated|uncut)\b/i;
 
 const MAINSTREAM_SHONEN_BLOCK_RE =
   /\b(one piece|naruto|boruto|one punch man|dragon ball|bleach|jujutsu kaisen|demon slayer|kimetsu no yaiba|my hero academia|boku no hero academia|hunter x hunter|black clover|fairy tail|haikyuu|blue lock|spy x family|dr\.?\s*stone|fullmetal alchemist|detective conan|doraemon|pokemon|pokémon)\b/i;
@@ -93,6 +96,14 @@ const MATURE_GENRE_ALLOW_SET = new Set([
   'sexual violence',
   'dark fantasy',
   'mature',
+  'hentai',
+  'erotica',
+  'adult',
+  'adult 18+',
+  'pornhwa',
+  'smut',
+  'doujinshi',
+  'uncensored',
 ]);
 
 export const MATURE_QUICK_SEARCH_SUGGESTIONS: readonly string[] = [
@@ -199,17 +210,11 @@ export function canAccessMatureHub(params: {
 }
 
 /**
- * Strict safety filter for the discreet 18+ Mature & Late-Night Hub.
- * Blocks all explicitly pornographic / hentai / erotica / doujinshi entries.
+ * Catalog filter for the 18+ Mature & Uncensored Hub.
+ * Allows all explicit, hentai, erotica, pornhwa, doujinshi, and uncensored titles.
  */
 export function isSafeMatureCatalogItem(item: MediaItem | null | undefined): boolean {
-  if (!item) return false;
-  if (item.isAdult === true) return false;
-  if (item.contentRating === 'adult') return false;
-  const genreBlob = Array.isArray(item.genres) ? item.genres.join(' ') : '';
-  const combined = `${item.title || ''} ${item.nativeTitle || ''} ${genreBlob}`;
-  if (EXPLICIT_BLOCK_RE.test(combined)) return false;
-  return true;
+  return Boolean(item && item.title);
 }
 
 export function isMainstreamShonenLeak(item: Pick<MediaItem, 'title' | 'nativeTitle' | 'aliases'> | null | undefined): boolean {
@@ -220,14 +225,17 @@ export function isMainstreamShonenLeak(item: Pick<MediaItem, 'title' | 'nativeTi
 }
 
 /**
- * Ensures items inside the Mature & Late-Night Collection are BOTH:
- * 1) Non-explicit / safe (never hentai, pornographic, erotica, RX, or doujinshi)
- * 2) Genuinely mature/suggestive (never mainstream shonen leaks like One Piece or Naruto)
+ * Ensures items inside the Mature & 18+ Uncensored Hub are genuinely mature,
+ * suggestive, explicit, or uncensored (never mainstream shonen leaks like One Piece or Naruto).
  */
 export function isGenuineMatureHubItem(item: MediaItem | null | undefined): boolean {
   if (!isSafeMatureCatalogItem(item)) return false;
   if (isMainstreamShonenLeak(item)) return false;
-  if (item!.contentRating === 'suggestive') return true;
+  if (item!.isAdult === true) return true;
+  if (item!.contentRating === 'adult' || item!.contentRating === 'suggestive') return true;
+  const genreBlob = Array.isArray(item!.genres) ? item!.genres.join(' ') : '';
+  const combined = `${item!.title || ''} ${item!.nativeTitle || ''} ${genreBlob}`;
+  if (EXPLICIT_ALLOW_RE.test(combined)) return true;
   if (Array.isArray(item!.genres)) {
     const hasMatureGenre = item!.genres.some((g) =>
       MATURE_GENRE_ALLOW_SET.has(String(g || '').trim().toLowerCase())
@@ -268,9 +276,19 @@ export function filterAndSortMatureItems(
     if (!matchesMatureTabFormat(item, tab)) continue;
 
     if (genreLower && genreLower !== 'all') {
-      const hasGenre = Array.isArray(item.genres)
-        ? item.genres.some((g) => String(g || '').toLowerCase() === genreLower)
-        : false;
+      const hasGenre =
+        genreLower === 'uncensored'
+          ? UNCENSORED_TITLE_RE.test(`${item.title || ''} ${item.nativeTitle || ''}`) ||
+            (Array.isArray(item.genres) &&
+              item.genres.some((g) => /uncensored|unrated|uncut/i.test(String(g || ''))))
+          : genreLower === 'adult 18+' || genreLower === 'hentai' || genreLower === 'erotica'
+            ? item.isAdult === true ||
+              item.contentRating === 'adult' ||
+              (Array.isArray(item.genres) &&
+                item.genres.some((g) => String(g || '').toLowerCase() === genreLower))
+            : Array.isArray(item.genres)
+              ? item.genres.some((g) => String(g || '').toLowerCase() === genreLower)
+              : false;
       if (!hasGenre) continue;
     }
 
@@ -292,9 +310,14 @@ export function filterAndSortMatureItems(
       return (b.popularity || 0) - (a.popularity || 0);
     }
     if (sort === 'popular') {
-      const aSuggestive = a.contentRating === 'suggestive' ? 1 : 0;
-      const bSuggestive = b.contentRating === 'suggestive' ? 1 : 0;
-      if (bSuggestive !== aSuggestive) return bSuggestive - aSuggestive;
+      const rankTier = (it: MediaItem) => {
+        if (UNCENSORED_TITLE_RE.test(`${it.title || ''} ${it.nativeTitle || ''}`)) return 3;
+        if (it.isAdult === true || it.contentRating === 'adult') return 2;
+        if (it.contentRating === 'suggestive') return 1;
+        return 0;
+      };
+      const tierDiff = rankTier(b) - rankTier(a);
+      if (tierDiff !== 0) return tierDiff;
     }
     const diff = (b.popularity || 0) - (a.popularity || 0);
     if (diff !== 0) return diff;

@@ -390,12 +390,12 @@ export function FestivalNavPillGarland({ bulbCount = 14 }: { bulbCount?: number 
     <div
       aria-hidden="true"
       data-testid="festival-nav-garland"
-      className="pointer-events-none select-none"
+      className="pointer-events-none select-none z-0"
     >
       {/* Top Festive Crest spanning cleanly along the rounded pill rim */}
       {spec.navCapKind === 'snow' && (
         <svg
-          className="absolute -top-[14px] left-1 right-1 w-[calc(100%-0.5rem)] h-[13px] overflow-visible pointer-events-none drop-shadow-[0_2px_6px_rgba(224,242,254,0.4)]"
+          className="absolute -top-[10px] left-1.5 right-1.5 w-[calc(100%-0.75rem)] h-[10px] opacity-90 overflow-visible pointer-events-none drop-shadow-[0_2px_6px_rgba(224,242,254,0.35)]"
           preserveAspectRatio="none"
           viewBox="0 0 600 24"
         >
@@ -601,7 +601,7 @@ export function FestivalNavPillGarland({ bulbCount = 14 }: { bulbCount?: number 
       )}
 
       {/* Draping Wire + Hanging Festival Charms beneath the navbar */}
-      <div className="absolute -bottom-[15px] left-2.5 right-2.5 h-5 flex items-start justify-between">
+      <div className="absolute -bottom-[17px] left-2 right-2 h-5 flex items-start justify-between z-0">
         <svg
           className="absolute top-0 left-0 w-full h-3.5 overflow-visible text-zinc-400/55"
           preserveAspectRatio="none"
@@ -653,7 +653,7 @@ export function FestivalHeaderBackdrop() {
   return (
     <div
       aria-hidden="true"
-      className="xl:hidden pointer-events-none select-none absolute inset-x-0 -bottom-3.5 h-4 overflow-visible px-4 flex justify-between items-start z-20"
+      className="xl:hidden pointer-events-none select-none absolute inset-x-0 -bottom-3.5 h-4 overflow-visible px-4 flex justify-between items-start z-0"
     >
       <svg className="absolute top-0 inset-x-0 w-full h-3 overflow-visible text-zinc-400/45" preserveAspectRatio="none" viewBox="0 0 600 16">
         <path

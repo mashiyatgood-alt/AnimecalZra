@@ -367,6 +367,8 @@ export function getComickChapterPagesToFetch(
   return Array.from(pages).sort((a, b) => a - b);
 }
 
+const MANGA_UNCENSORED_RE = /\b(uncensored|no[\s-]*sensor|unrated|uncut|decensored|bd[\s-]*rip|bd|blu-?ray)\b/i;
+
 export function pickBestMangaMatch<T>(
   variants: string[],
   candidates: Array<{ item: T; titles: string[] }>,
@@ -376,17 +378,19 @@ export function pickBestMangaMatch<T>(
   if (!Array.isArray(variants) || variants.length === 0 || !Array.isArray(candidates) || candidates.length === 0) {
     return null;
   }
-  let best: { item: T; score: number } | null = null;
+  let best: { item: T; score: number; rank: number } | null = null;
   for (const cand of candidates) {
     const cleanTitles = (cand.titles || []).map((t) => String(t || '').trim()).filter(Boolean);
     if (cleanTitles.length === 0) continue;
     // Allow both official and unofficial/adult/doujin entries without artificial score penalties
     const score = scoreFn(variants, cleanTitles, { includeAdult: true });
-    if (score >= minScore && (!best || score > best.score)) {
-      best = { item: cand.item, score };
+    const uncensoredBonus = cleanTitles.some((t) => MANGA_UNCENSORED_RE.test(t)) ? 16 : 0;
+    const rank = score + uncensoredBonus;
+    if (score >= minScore && (!best || rank > best.rank || (rank === best.rank && score > best.score))) {
+      best = { item: cand.item, score, rank };
     }
   }
-  return best;
+  return best ? { item: best.item, score: best.score } : null;
 }
 
 export function matchChapterByNumber<T extends { number: number }>(

@@ -1414,7 +1414,7 @@ function SorakaPlatformApp() {
               <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-10 sm:pt-20 sm:pb-12 space-y-8">
                 <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto] items-end gap-8 lg:gap-12">
                   <div key={activeHero.id} className="space-y-4 sm:space-y-5 max-w-2xl">
-                    <div className="soraka-hero-reveal flex flex-wrap items-center gap-3">
+                    <div className="soraka-hero-reveal flex flex-wrap items-center gap-x-3 gap-y-1.5">
                       <span className="inline-flex items-center gap-2 text-xs font-mono-nums font-bold uppercase tracking-[0.16em] text-[var(--soraka-accent-2)]">
                         <span className="soraka-live-dot" aria-hidden="true" />
                         <span>
@@ -1460,56 +1460,59 @@ function SorakaPlatformApp() {
                       {activeHero.synopsis}
                     </p>
 
-                    <div className="soraka-hero-reveal soraka-hero-delay-3 flex flex-wrap items-center gap-2.5 sm:gap-3 pt-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playUiSound('click');
-                          handleWatch(
-                            activeHero,
-                            progress[activeHero.id]?.episodeNumber || 1
-                          );
-                        }}
-                        className="soraka-btn-primary px-5 sm:px-7 py-3 sm:py-3.5 text-sm rounded-2xl flex items-center gap-2"
-                      >
-                        <Play className="w-4 h-4 fill-current ml-0.5" aria-hidden="true" />
-                        <span>
-                          {progress[activeHero.id]?.episodeNumber
-                            ? `${t.resumeEp} ${progress[activeHero.id].episodeNumber}`
-                            : t.watchEp1}
-                        </span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playUiSound('click');
-                          handleSelectMedia(activeHero);
-                        }}
-                        className="soraka-btn-glass px-4 sm:px-6 py-3 sm:py-3.5 text-sm font-semibold rounded-2xl"
-                      >
-                        {t.detailsReviews}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          playUiSound('navigate');
-                          handleNavigate('manga');
-                        }}
-                        className="px-3 sm:px-4 py-2.5 sm:py-3.5 rounded-2xl text-xs font-semibold text-[#E2E6F0]/85 hover:text-white transition-colors flex items-center gap-1.5 group/manga"
-                      >
-                        <BookOpen className="w-4 h-4 text-[var(--soraka-accent)]" aria-hidden="true" />
-                        <span>{t.switchToManga}</span>
-                        <ArrowRight className="w-3.5 h-3.5 soraka-link-arrow" aria-hidden="true" />
-                      </button>
-                      <div className="inline-flex items-center gap-2 shrink-0">
+                    <div className="soraka-hero-reveal soraka-hero-delay-3 space-y-2.5 pt-2">
+                      <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playUiSound('click');
+                            handleWatch(
+                              activeHero,
+                              progress[activeHero.id]?.episodeNumber || 1
+                            );
+                          }}
+                          className="soraka-btn-primary px-5 sm:px-7 py-3 sm:py-3.5 text-sm rounded-2xl flex items-center justify-center gap-2 min-h-[46px] sm:min-h-[48px] whitespace-nowrap"
+                        >
+                          <Play className="w-4 h-4 fill-current shrink-0" aria-hidden="true" />
+                          <span>
+                            {progress[activeHero.id]?.episodeNumber
+                              ? `${t.resumeEp} ${progress[activeHero.id].episodeNumber}`
+                              : t.watchEp1}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playUiSound('click');
+                            handleSelectMedia(activeHero);
+                          }}
+                          className="soraka-btn-glass px-4 sm:px-6 py-3 sm:py-3.5 text-sm font-semibold rounded-2xl min-h-[46px] sm:min-h-[48px] flex items-center justify-center whitespace-nowrap"
+                        >
+                          {t.detailsReviews}
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            playUiSound('navigate');
+                            handleNavigate('manga');
+                          }}
+                          className="px-3 sm:px-3.5 py-2 rounded-2xl text-xs font-semibold text-[#E2E6F0]/90 hover:text-white hover:bg-white/[0.06] transition-colors flex items-center gap-1.5 min-h-[38px] whitespace-nowrap group/manga"
+                        >
+                          <BookOpen className="w-4 h-4 text-[var(--soraka-accent)] shrink-0" aria-hidden="true" />
+                          <span>{t.switchToManga}</span>
+                          <ArrowRight className="w-3.5 h-3.5 soraka-link-arrow shrink-0" aria-hidden="true" />
+                        </button>
                         <button
                           type="button"
                           onClick={handleRemixSurpriseTheme}
                           aria-label={locale === 'bn' ? 'র‍্যান্ডম থিম রিমিক্স' : 'Remix Surprise Theme'}
                           title={locale === 'bn' ? 'এক ক্লিকে সাইটের থিম বদলান' : 'Remix site palette & ambience'}
-                          className="px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-2xl soraka-btn-glass text-xs font-semibold flex items-center gap-1.5"
+                          className="px-3 sm:px-3.5 py-2 rounded-2xl soraka-btn-glass text-xs font-semibold flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
                         >
-                          <Wand2 className="w-3.5 h-3.5 text-[var(--soraka-accent-2)]" aria-hidden="true" />
+                          <Wand2 className="w-3.5 h-3.5 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
                           <span>{locale === 'bn' ? 'থিম রিমিক্স' : 'Remix Theme'}</span>
                         </button>
                         <button
@@ -1519,9 +1522,9 @@ function SorakaPlatformApp() {
                             setCommandPaletteOpen(true);
                           }}
                           aria-label={locale === 'bn' ? 'কুইক স্পটলাইট খুলুন' : 'Open Quick Spotlight'}
-                          className="px-3 sm:px-3.5 py-2.5 sm:py-3 rounded-2xl soraka-btn-glass text-xs font-semibold flex items-center gap-1.5"
+                          className="px-3 sm:px-3.5 py-2 rounded-2xl soraka-btn-glass text-xs font-semibold flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
                         >
-                          <Command className="w-3.5 h-3.5 text-[var(--soraka-accent-2)]" aria-hidden="true" />
+                          <Command className="w-3.5 h-3.5 text-[var(--soraka-accent-2)] shrink-0" aria-hidden="true" />
                           <span>{locale === 'bn' ? 'স্পটলাইট' : 'Spotlight'}</span>
                         </button>
                       </div>

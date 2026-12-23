@@ -706,7 +706,7 @@ async function fetchShikimoriPopular(
   if (cached && Date.now() < cached.expiresAt) return cached.items;
   try {
     const statusParam = status ? `&status=${status}` : '';
-    const url = `https://shikimori.one/api/${kind}?order=popularity&censored=true&limit=${limit}&page=${page}${statusParam}`;
+    const url = `https://shikimori.one/api/${kind}?order=popularity&censored=false&limit=${limit}&page=${page}${statusParam}`;
     const response = await fetch(url, {
       headers: {
         Accept: 'application/json',
@@ -742,7 +742,7 @@ async function fetchJikanTop(
   try {
     const filterParam = filter ? `&filter=${encodeURIComponent(filter)}` : '';
     const res = await fetch(
-      `https://api.jikan.moe/v4/top/${kind}?page=${safePage}&limit=20&sfw=true${filterParam}`,
+      `https://api.jikan.moe/v4/top/${kind}?page=${safePage}&limit=20${filterParam}`,
       {
         headers: {
           Accept: 'application/json',
@@ -860,7 +860,7 @@ async function fetchShikimoriByGenre(
   limit = 20,
   order: 'popularity' | 'ranked' | 'aired_on' = 'popularity',
   page = 1,
-  ratingFilter: 'r_plus' | 'r_plus,r' | 'r_plus,r,pg_13' = 'r_plus,r,pg_13',
+  ratingFilter: 'r_plus' | 'r_plus,r' | 'r_plus,r,pg_13' | 'rx' | 'r_plus,rx' | 'r_plus,r,rx' = 'r_plus,r,pg_13',
   statusFilter?: 'ongoing' | 'anons'
 ): Promise<MediaItem[]> {
   const key = genreName.trim().toLowerCase();
@@ -875,7 +875,7 @@ async function fetchShikimoriByGenre(
   try {
     const ratingParam = kind === 'animes' ? `&rating=${ratingFilter}` : '';
     const statusParam = statusFilter ? `&status=${statusFilter}` : '';
-    const url = `https://shikimori.one/api/${kind}?genre=${genreId}&order=${order}&limit=${limit}&page=${safePage}&censored=true${ratingParam}${statusParam}`;
+    const url = `https://shikimori.one/api/${kind}?genre=${genreId}&order=${order}&limit=${limit}&page=${safePage}&censored=false${ratingParam}${statusParam}`;
     const headers = {
       Accept: 'application/json',
       'User-Agent': 'soraka-tv/2.1 (Worldwide Anime & Manga Index)',
@@ -935,7 +935,7 @@ async function fetchShikimoriByGenre(
 
 async function fetchShikimoriByRating(
   kind: 'animes' | 'mangas',
-  ratingFilter: 'r_plus' | 'r_plus,r' = 'r_plus',
+  ratingFilter: 'r_plus' | 'r_plus,r' | 'rx' | 'r_plus,rx' | 'r_plus,r,rx' = 'r_plus',
   limit = 30,
   order: 'popularity' | 'ranked' | 'aired_on' = 'popularity',
   page = 1,
@@ -950,7 +950,7 @@ async function fetchShikimoriByRating(
   try {
     const ratingParam = kind === 'animes' ? `&rating=${ratingFilter}` : '';
     const statusParam = statusFilter ? `&status=${statusFilter}` : '';
-    const url = `https://shikimori.one/api/${kind}?order=${order}&limit=${limit}&page=${safePage}&censored=true${ratingParam}${statusParam}`;
+    const url = `https://shikimori.one/api/${kind}?order=${order}&limit=${limit}&page=${safePage}&censored=false${ratingParam}${statusParam}`;
     const headers = {
       Accept: 'application/json',
       'User-Agent': 'soraka-tv/2.1 (Worldwide Anime & Manga Index)',
@@ -2365,7 +2365,7 @@ async function startServer() {
               for (const q of queries.slice(0, 2)) {
                 try {
                   const sRes = await fetch(
-                    `https://shikimori.one/api/${shikiKind}?search=${encodeURIComponent(q)}&limit=5&censored=true`,
+                    `https://shikimori.one/api/${shikiKind}?search=${encodeURIComponent(q)}&limit=5&censored=false`,
                     {
                       headers: {
                         Accept: 'application/json',
@@ -3485,7 +3485,7 @@ async function startServer() {
       const rows: any[] = Array.isArray(json?.data) ? json.data : Array.isArray(json) ? json : [];
       return rows
         .filter((r) => (includeAdult ? true : !isExplicitComickEntry(r)))
-        .map((r, idx) => mapComickSearchEntry(r, idx))
+        .map((r, idx) => mapComickSearchEntry(r, idx, { includeAdult }))
         .filter((it): it is MediaItem => Boolean(it));
     } catch {
       return [];
@@ -5210,9 +5210,11 @@ async function startServer() {
     const aliasesParam = String(req.query.aliases || '').trim();
     const mediaType = String(req.query.mediaType || 'Anime');
     const includeAdult =
-      req.query.includeAdult === '1' ||
-      req.query.includeAdult === 'true' ||
-      isAdultSearchIntent(title);
+      req.query.kidsMode === '1'
+        ? false
+        : req.query.includeAdult === '0' || req.query.includeAdult === 'false'
+          ? false
+          : true;
     if (!title) {
       res.status(400).json({ error: 'Missing title' });
       return;
@@ -5687,7 +5689,7 @@ async function startServer() {
     try {
       if (!malId && title) {
         const sRes = await fetch(
-          `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=5${isMature ? '' : '&sfw=true'}`,
+          `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(title)}&limit=5`,
           { signal: AbortSignal.timeout(2500) }
         );
         if (sRes.ok) {
@@ -6051,16 +6053,13 @@ async function startServer() {
         try {
           let malId = explicitMalId;
           if (!malId && searchTitle) {
-            const sUrl = `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(searchTitle)}&limit=5${isMature ? '' : '&sfw=true'}`;
+            const sUrl = `https://api.jikan.moe/v4/anime?q=${encodeURIComponent(searchTitle)}&limit=5`;
             const sRes = await fetch(sUrl, { signal: AbortSignal.timeout(4500) });
             if (sRes.ok) {
               const sj: any = await sRes.json();
               const hits: any[] = Array.isArray(sj?.data) ? sj.data : [];
               const best = hits
-                .filter((h) => {
-                  const rating = String(h?.rating || '');
-                  return !/\bRx\b|Hentai/i.test(rating);
-                })
+                .filter(() => true)
                 .map((h) => ({
                   id: Number(h?.mal_id || 0),
                   score: Math.max(
@@ -6966,6 +6965,11 @@ async function startServer() {
     } else {
       if (!excludeProviders.has('animeheaven')) {
         tier1Tasks.push(
+          fetchAnimeHeavenSearch(includeAdult ? `${fastQuery} uncensored` : fastQuery).then(async (uHits) => {
+            const topU = includeAdult ? scoreCandidateList(uHits, fastVariants)[0] : undefined;
+            if (topU) return tryResolveCandidateFast(topU.cand, fastVariants);
+            return null;
+          }),
           fetchAnimeHeavenSearch(fastQuery).then(async (hits) => {
             let top = scoreCandidateList(hits, fastVariants)[0];
             if (!top && fastVariants[1]) {
@@ -6978,7 +6982,9 @@ async function startServer() {
       }
       if (!excludeProviders.has('animestream')) {
         tier1Tasks.push(
-          fetchAnimeStreamByTitles(fastVariants).then(async (hits) => {
+          fetchAnimeStreamByTitles(
+            includeAdult ? [fastQuery, `${fastQuery} uncensored`, ...fastVariants.slice(1)] : fastVariants
+          ).then(async (hits) => {
             const top = scoreCandidateList(hits, fastVariants)[0];
             return top ? tryResolveCandidateFast(top.cand, fastVariants) : null;
           })
@@ -7108,9 +7114,11 @@ async function startServer() {
     const epNum = Math.max(1, Number(req.query.ep || req.query.episode) || 1);
     const mediaType = String(req.query.mediaType || 'Anime');
     const includeAdult =
-      req.query.includeAdult === '1' ||
-      req.query.includeAdult === 'true' ||
-      isAdultSearchIntent(title);
+      req.query.kidsMode === '1'
+        ? false
+        : req.query.includeAdult === '0' || req.query.includeAdult === 'false'
+          ? false
+          : true;
     if (!title) {
       res.json({
         found: false,
@@ -7482,7 +7490,7 @@ async function startServer() {
 
   async function fetchMangaDexMatureSafe(options: {
     originalLanguage?: string[];
-    contentRating?: Array<'safe' | 'suggestive'>;
+    contentRating?: Array<'safe' | 'suggestive' | 'erotica' | 'pornographic'>;
     includedTagName?: string;
     order?: 'followedCount' | 'rating' | 'latestUploadedChapter';
     limit?: number;
@@ -7498,7 +7506,9 @@ async function startServer() {
       params.append('includes[]', 'author');
       const orderField = options.order || 'followedCount';
       params.set(`order[${orderField}]`, 'desc');
-      const ratings = options.contentRating?.length ? options.contentRating : ['safe', 'suggestive'];
+      const ratings = options.contentRating?.length
+        ? options.contentRating
+        : ['safe', 'suggestive', 'erotica', 'pornographic'];
       for (const r of ratings) params.append('contentRating[]', r);
       for (const lang of options.originalLanguage || []) {
         params.append('originalLanguage[]', lang);
@@ -7594,6 +7604,7 @@ async function startServer() {
     page?: number;
     perPage?: number;
     suggestiveBoost?: boolean;
+    isAdultOnly?: boolean;
     sort?: 'POPULARITY_DESC' | 'START_DATE_DESC' | 'TRENDING_DESC';
     status?: 'RELEASING' | 'NOT_YET_RELEASED';
   }): Promise<MediaItem[]> {
@@ -7601,10 +7612,41 @@ async function startServer() {
     try {
       const safePage = Math.max(1, Math.min(250, Math.floor(options.page || 1)));
       const perPage = Math.max(1, Math.min(35, Math.floor(options.perPage || 24)));
+      const argDefs: string[] = ['$page: Int', '$perPage: Int', '$type: MediaType', '$sort: [MediaSort]'];
+      const mediaArgs: string[] = ['type: $type', 'sort: $sort'];
+      const variables: Record<string, any> = {
+        page: safePage,
+        perPage,
+        type: options.type,
+        sort: [options.sort || 'POPULARITY_DESC'],
+      };
+      if (options.isAdultOnly) {
+        mediaArgs.push('isAdult: true');
+      }
+      if (options.genres?.length) {
+        argDefs.push('$genres: [String]');
+        mediaArgs.push('genre_in: $genres');
+        variables.genres = options.genres;
+      }
+      if (options.tags?.length) {
+        argDefs.push('$tags: [String]');
+        mediaArgs.push('tag_in: $tags');
+        variables.tags = options.tags;
+      }
+      if (options.countryOfOrigin) {
+        argDefs.push('$country: CountryCode');
+        mediaArgs.push('countryOfOrigin: $country');
+        variables.country = options.countryOfOrigin;
+      }
+      if (options.status) {
+        argDefs.push('$status: MediaStatus');
+        mediaArgs.push('status: $status');
+        variables.status = options.status;
+      }
       const query = `
-        query ($page: Int, $perPage: Int, $type: MediaType, $genres: [String], $tags: [String], $country: CountryCode, $sort: [MediaSort], $status: MediaStatus) {
+        query (${argDefs.join(', ')}) {
           Page(page: $page, perPage: $perPage) {
-            media(type: $type, isAdult: false, genre_in: $genres, tag_in: $tags, countryOfOrigin: $country, status: $status, sort: $sort) {
+            media(${mediaArgs.join(', ')}) {
               id
               idMal
               type
@@ -7637,19 +7679,7 @@ async function startServer() {
           'Content-Type': 'application/json',
           Accept: 'application/json',
         },
-        body: JSON.stringify({
-          query,
-          variables: {
-            page: safePage,
-            perPage,
-            type: options.type,
-            genres: options.genres?.length ? options.genres : null,
-            tags: options.tags?.length ? options.tags : null,
-            country: options.countryOfOrigin || null,
-            sort: [options.sort || 'POPULARITY_DESC'],
-            status: options.status || null,
-          },
-        }),
+        body: JSON.stringify({ query, variables }),
         signal: AbortSignal.timeout(4200),
       });
       if (response.status === 429) {
@@ -7690,7 +7720,7 @@ async function startServer() {
       rawSort === 'rating' || rawSort === 'newest' ? rawSort : 'popular';
     const page = Math.max(1, Math.min(250, Math.floor(Number(req.query.page) || 1)));
 
-    const cacheKey = `mhub-v3:${tab}:${genre.toLowerCase()}:${sort}:p${page}`;
+    const cacheKey = `mhub-v5:${tab}:${genre.toLowerCase()}:${sort}:p${page}`;
     const cached = matureHubCache.get(cacheKey);
     if (cached) {
       const manualMature = Object.values(adminStore.catalogOverrides)
@@ -7728,60 +7758,86 @@ async function startServer() {
               : undefined;
         const aniTags = gKey === 'harem' ? ['Female Harem', 'Male Harem'] : gKey === 'seinen' || gKey === 'josei' ? [genre] : gKey === 'all' ? ['Nudity'] : undefined;
 
+        const isExplicitAnimeGenre =
+          gKey === 'hentai' || gKey === 'uncensored' || gKey === 'erotica' || gKey === 'adult 18+';
         const batches = await Promise.all(
-          gKey === 'ecchi' || gKey === 'harem'
+          isExplicitAnimeGenre
             ? [
-                withSearchTimeBudget(
-                  fetchShikimoriByGenre('animes', gKey, gKey === 'ecchi' ? 24 : 16, orderParam, page, 'r_plus'),
-                  4500,
-                  []
-                ),
-                withSearchTimeBudget(
-                  fetchShikimoriByGenre('animes', gKey, 20, orderParam, page, 'r_plus,r'),
-                  4500,
-                  []
-                ),
                 withSearchTimeBudget(
                   fetchAniListMatureSafe({
                     type: 'ANIME',
-                    genres: gKey === 'ecchi' ? ['Ecchi'] : undefined,
-                    tags: gKey === 'harem' ? ['Female Harem', 'Male Harem'] : undefined,
+                    isAdultOnly: true,
                     page,
-                    perPage: 25,
+                    perPage: 30,
                     suggestiveBoost: true,
                     sort: aniSort,
                   }),
-                  4200,
+                  4500,
                   []
                 ),
+                withSearchTimeBudget(queryShikimori(gKey === 'uncensored' ? 'uncensored' : 'hentai', 'animes', true), 4500, []),
               ]
-            : gKey !== 'all' && SHIKIMORI_ANIME_GENRE_IDS[gKey]
+            : gKey === 'ecchi' || gKey === 'harem'
               ? [
-                  withSearchTimeBudget(fetchShikimoriByGenre('animes', gKey, 20, orderParam, page, 'r_plus'), 4500, []),
-                  withSearchTimeBudget(fetchShikimoriByGenre('animes', gKey, 24, orderParam, page, 'r_plus,r'), 4500, []),
+                  withSearchTimeBudget(
+                    fetchShikimoriByGenre('animes', gKey, gKey === 'ecchi' ? 24 : 16, orderParam, page, 'r_plus,r,rx'),
+                    4500,
+                    []
+                  ),
                   withSearchTimeBudget(
                     fetchAniListMatureSafe({
                       type: 'ANIME',
-                      genres: aniGenres,
-                      tags: aniTags,
+                      genres: gKey === 'ecchi' ? ['Ecchi'] : undefined,
+                      tags: gKey === 'harem' ? ['Female Harem', 'Male Harem'] : undefined,
                       page,
-                      perPage: 22,
+                      perPage: 25,
+                      suggestiveBoost: true,
                       sort: aniSort,
                     }),
                     4200,
                     []
                   ),
                 ]
-              : [
-                  withSearchTimeBudget(fetchShikimoriByGenre('animes', 'ecchi', 24, orderParam, page, 'r_plus'), 4500, []),
-                  withSearchTimeBudget(fetchShikimoriByGenre('animes', 'harem', 16, orderParam, page, 'r_plus'), 4500, []),
-                  withSearchTimeBudget(fetchShikimoriByRating('animes', 'r_plus', 30, orderParam, page), 4500, []),
+              : gKey !== 'all' && SHIKIMORI_ANIME_GENRE_IDS[gKey]
+                ? [
+                    withSearchTimeBudget(fetchShikimoriByGenre('animes', gKey, 20, orderParam, page, 'r_plus,r,rx'), 4500, []),
+                    withSearchTimeBudget(fetchShikimoriByGenre('animes', gKey, 24, orderParam, page, 'r_plus,r'), 4500, []),
+                    withSearchTimeBudget(
+                      fetchAniListMatureSafe({
+                        type: 'ANIME',
+                        genres: aniGenres,
+                        tags: aniTags,
+                        page,
+                        perPage: 22,
+                        sort: aniSort,
+                      }),
+                      4200,
+                      []
+                    ),
+                  ]
+                : [
+                  withSearchTimeBudget(fetchShikimoriByGenre('animes', 'ecchi', 20, orderParam, page, 'r_plus,r,rx'), 4500, []),
+                  withSearchTimeBudget(fetchShikimoriByGenre('animes', 'harem', 14, orderParam, page, 'r_plus,r,rx'), 4500, []),
+                  withSearchTimeBudget(fetchShikimoriByRating('animes', 'rx', 24, orderParam, page), 4500, []),
+                  withSearchTimeBudget(fetchShikimoriByRating('animes', 'r_plus,rx', 24, orderParam, page), 4500, []),
+                  withSearchTimeBudget(
+                    fetchAniListMatureSafe({
+                      type: 'ANIME',
+                      isAdultOnly: true,
+                      page,
+                      perPage: 20,
+                      suggestiveBoost: true,
+                      sort: aniSort,
+                    }),
+                    4200,
+                    []
+                  ),
                   withSearchTimeBudget(
                     fetchAniListMatureSafe({
                       type: 'ANIME',
                       genres: ['Ecchi'],
                       page,
-                      perPage: 24,
+                      perPage: 20,
                       suggestiveBoost: true,
                       sort: aniSort,
                     }),
@@ -7791,7 +7847,7 @@ async function startServer() {
                 ]
         );
         upstreamPool = batches.flat();
-        sourcesQueried = ['MAL / Shikimori (R+ / R · Non-Explicit)', 'AniList (Non-Explicit)', 'soraka.tv Infinite Feed'];
+        sourcesQueried = ['MAL / Shikimori (Uncensored / RX / R+)', 'AniList (Explicit 18+ & Ecchi)', 'soraka.tv Uncensored Feed'];
       } else if (tab === 'manga') {
         const mdOffset = (page - 1) * 20;
         const batches = await Promise.all(
@@ -7873,7 +7929,7 @@ async function startServer() {
                   withSearchTimeBudget(
                     fetchMangaDexMatureSafe({
                       originalLanguage: ['ja'],
-                      contentRating: ['suggestive'],
+                      contentRating: ['suggestive', 'erotica', 'pornographic'],
                       order: mdOrder,
                       limit: 20,
                       offset: mdOffset,
@@ -7884,7 +7940,7 @@ async function startServer() {
                   withSearchTimeBudget(
                     fetchMangaDexMatureSafe({
                       originalLanguage: ['ja'],
-                      contentRating: ['suggestive'],
+                      contentRating: ['suggestive', 'erotica', 'pornographic'],
                       includedTagName: 'Harem',
                       order: mdOrder,
                       limit: 12,
@@ -7896,7 +7952,7 @@ async function startServer() {
                   withSearchTimeBudget(
                     fetchMangaDexMatureSafe({
                       originalLanguage: ['ja'],
-                      contentRating: ['suggestive'],
+                      contentRating: ['suggestive', 'erotica', 'pornographic'],
                       includedTagName: 'gyaru',
                       order: mdOrder,
                       limit: 12,
@@ -7909,9 +7965,22 @@ async function startServer() {
                     fetchAniListMatureSafe({
                       type: 'MANGA',
                       countryOfOrigin: 'JP',
-                      genres: ['Ecchi'],
+                      isAdultOnly: true,
                       page,
                       perPage: 20,
+                      suggestiveBoost: true,
+                      sort: aniSort,
+                    }),
+                    4200,
+                    []
+                  ),
+                  withSearchTimeBudget(
+                    fetchAniListMatureSafe({
+                      type: 'MANGA',
+                      countryOfOrigin: 'JP',
+                      genres: ['Ecchi'],
+                      page,
+                      perPage: 16,
                       suggestiveBoost: true,
                       sort: aniSort,
                     }),
@@ -7921,17 +7990,16 @@ async function startServer() {
                 ]
         );
         upstreamPool = batches.flat();
-        sourcesQueried = ['MAL / Shikimori Manga', 'MangaDex Suggestive', 'AniList Manga (Non-Explicit)'];
+        sourcesQueried = ['MAL / Shikimori Manga (Uncensored)', 'MangaDex (Explicit & Suggestive)', 'AniList (18+ & Ecchi)'];
       } else if (tab === 'manhwa') {
         const mdTag = gKey !== 'all' ? genre : undefined;
-        const prefersSuggestive = gKey === 'all' || gKey === 'romance' || gKey === 'comedy' || gKey === 'harem';
-        const ratings: Array<'safe' | 'suggestive'> = prefersSuggestive ? ['suggestive'] : ['safe', 'suggestive'];
-        const [koHarem, koSuggestive, koRomance, zhItems, koSafe, aniKrItems] = await Promise.all([
+        const ratings: Array<'safe' | 'suggestive' | 'erotica' | 'pornographic'> = ['suggestive', 'erotica', 'pornographic', 'safe'];
+        const [koHarem, koSuggestive, koRomance, zhItems, koSafe, aniKrAdultItems, aniKrItems] = await Promise.all([
           gKey === 'all'
             ? withSearchTimeBudget(
                 fetchMangaDexMatureSafe({
                   originalLanguage: ['ko'],
-                  contentRating: ['suggestive'],
+                  contentRating: ['suggestive', 'erotica', 'pornographic'],
                   includedTagName: 'Harem',
                   order: mdOrder,
                   limit: 18,
@@ -7957,7 +8025,7 @@ async function startServer() {
             ? withSearchTimeBudget(
                 fetchMangaDexMatureSafe({
                   originalLanguage: ['ko'],
-                  contentRating: ['suggestive'],
+                  contentRating: ['suggestive', 'erotica', 'pornographic'],
                   includedTagName: 'Romance',
                   order: mdOrder,
                   limit: 14,
@@ -7979,20 +8047,31 @@ async function startServer() {
             4500,
             []
           ),
-          prefersSuggestive
-            ? withSearchTimeBudget(
-                fetchMangaDexMatureSafe({
-                  originalLanguage: ['ko'],
-                  contentRating: ['safe'],
-                  includedTagName: mdTag,
-                  order: mdOrder,
-                  limit: 10,
-                  offset: (page - 1) * 10,
-                }),
-                4500,
-                []
-              )
-            : Promise.resolve([]),
+          withSearchTimeBudget(
+            fetchMangaDexMatureSafe({
+              originalLanguage: ['ko'],
+              contentRating: ['erotica', 'pornographic'],
+              includedTagName: mdTag,
+              order: mdOrder,
+              limit: 14,
+              offset: (page - 1) * 14,
+            }),
+            4500,
+            []
+          ),
+          withSearchTimeBudget(
+            fetchAniListMatureSafe({
+              type: 'MANGA',
+              countryOfOrigin: 'KR',
+              isAdultOnly: true,
+              page,
+              perPage: 24,
+              suggestiveBoost: true,
+              sort: aniSort,
+            }),
+            4200,
+            []
+          ),
           withSearchTimeBudget(
             fetchAniListMatureSafe({
               type: 'MANGA',
@@ -8001,15 +8080,15 @@ async function startServer() {
               tags: gKey === 'all' ? ['Nudity'] : undefined,
               page,
               perPage: 20,
-              suggestiveBoost: gKey === 'all' || gKey === 'romance',
+              suggestiveBoost: true,
               sort: aniSort,
             }),
             4200,
             []
           ),
         ]);
-        upstreamPool = [...koHarem, ...koSuggestive, ...koRomance, ...zhItems, ...aniKrItems, ...koSafe];
-        sourcesQueried = ['MangaDex Manhwa & Manhua (Suggestive / Safe)', 'AniList Manhwa (Non-Explicit)'];
+        upstreamPool = [...aniKrAdultItems, ...koHarem, ...koSuggestive, ...koRomance, ...zhItems, ...aniKrItems, ...koSafe];
+        sourcesQueried = ['MangaDex (Explicit & Suggestive)', 'AniList Manhwa & Manhua (18+ Uncensored)', 'ComicK Global'];
       } else {
         const shikiKey = gKey !== 'all' && SHIKIMORI_ANIME_GENRE_IDS[gKey] ? gKey : 'ecchi';
         const shikiMangaKey = gKey !== 'all' && SHIKIMORI_MANGA_GENRE_IDS[gKey] ? gKey : 'ecchi';
@@ -8024,12 +8103,12 @@ async function startServer() {
           mdKoSuggestive,
           aniEcchiAnime,
         ] = await Promise.all([
-          withSearchTimeBudget(fetchShikimoriByGenre('animes', shikiKey, 20, orderParam, page, 'r_plus'), 4500, []),
+          withSearchTimeBudget(fetchShikimoriByGenre('animes', shikiKey, 20, orderParam, page, 'r_plus,r,rx'), 4500, []),
           gKey === 'all'
-            ? withSearchTimeBudget(fetchShikimoriByGenre('animes', 'harem', 14, orderParam, page, 'r_plus'), 4500, [])
+            ? withSearchTimeBudget(fetchShikimoriByGenre('animes', 'harem', 14, orderParam, page, 'r_plus,r,rx'), 4500, [])
             : Promise.resolve([]),
           gKey === 'all'
-            ? withSearchTimeBudget(fetchShikimoriByRating('animes', 'r_plus', 20, orderParam, page), 4500, [])
+            ? withSearchTimeBudget(fetchShikimoriByRating('animes', 'r_plus,rx', 24, orderParam, page), 4500, [])
             : Promise.resolve([]),
           withSearchTimeBudget(fetchShikimoriByGenre('mangas', shikiMangaKey, 14, orderParam, page), 4500, []),
           gKey === 'all'
@@ -8038,7 +8117,7 @@ async function startServer() {
           withSearchTimeBudget(
             fetchMangaDexMatureSafe({
               originalLanguage: ['ja'],
-              contentRating: ['suggestive'],
+              contentRating: ['suggestive', 'erotica', 'pornographic'],
               includedTagName: gKey !== 'all' && gKey !== 'ecchi' ? genre : 'gyaru',
               order: mdOrder,
               limit: 14,
@@ -8051,7 +8130,7 @@ async function startServer() {
             ? withSearchTimeBudget(
                 fetchMangaDexMatureSafe({
                   originalLanguage: ['ja'],
-                  contentRating: ['suggestive'],
+                  contentRating: ['suggestive', 'erotica', 'pornographic'],
                   includedTagName: 'Harem',
                   order: mdOrder,
                   limit: 12,
@@ -8064,7 +8143,7 @@ async function startServer() {
           withSearchTimeBudget(
             fetchMangaDexMatureSafe({
               originalLanguage: ['ko', 'zh'],
-              contentRating: ['suggestive'],
+              contentRating: ['suggestive', 'erotica', 'pornographic'],
               includedTagName: gKey !== 'all' && gKey !== 'ecchi' ? genre : 'Harem',
               order: mdOrder,
               limit: 14,
@@ -8097,7 +8176,7 @@ async function startServer() {
           ...mdKoSuggestive,
           ...aniEcchiAnime,
         ];
-        sourcesQueried = ['MAL / Shikimori (R+ / Ecchi · Non-Explicit)', 'MangaDex Suggestive', 'AniList Ecchi'];
+        sourcesQueried = ['MAL / Shikimori (Uncensored / RX / R+)', 'MangaDex (Explicit & Suggestive)', 'AniList (18+ & Ecchi)'];
       }
 
       const manualMature = Object.values(adminStore.catalogOverrides)
@@ -8810,8 +8889,8 @@ async function startServer() {
 
     try {
       if (!q) {
-        const recKey = 'mhub-v3:anime:all:popular:p1';
-        const cachedRec = matureHubCache.get(recKey) || matureHubCache.get('mhub-v2:anime:all:popular:p1');
+        const recKey = 'mhub-v4:anime:all:popular:p1';
+        const cachedRec = matureHubCache.get(recKey) || matureHubCache.get('mhub-v3:anime:all:popular:p1');
         const recPool = Array.isArray(cachedRec?.items) && cachedRec.items.length > 0
           ? (cachedRec.items as MediaItem[])
           : WORLDWIDE_CATALOG;
@@ -8822,11 +8901,12 @@ async function startServer() {
         return;
       }
 
-      const [shikiAnimes, shikiMangas, aniItems, mdItems] = await Promise.all([
-        withSearchTimeBudget(queryShikimori(q, 'animes', false), 4200, []),
-        withSearchTimeBudget(queryShikimori(q, 'mangas', false), 4200, []),
-        withSearchTimeBudget(queryAniList(q, false, false), 4200, []),
-        withSearchTimeBudget(queryMangaDex(q, false), 4200, []),
+      const [shikiAnimes, shikiMangas, aniItems, mdItems, comickItems] = await Promise.all([
+        withSearchTimeBudget(queryShikimori(q, 'animes', true), 4200, []),
+        withSearchTimeBudget(queryShikimori(q, 'mangas', true), 4200, []),
+        withSearchTimeBudget(queryAniList(q, false, true), 4200, []),
+        withSearchTimeBudget(queryMangaDex(q, true), 4200, []),
+        withSearchTimeBudget(queryComickSearch(q, true), 4200, []),
       ]);
 
       const localMatches = WORLDWIDE_CATALOG.filter(
@@ -8836,7 +8916,7 @@ async function startServer() {
             (m.aliases || []).some((a) => a.toLowerCase().includes(q.toLowerCase())))
       );
 
-      const combined = [...shikiAnimes, ...shikiMangas, ...aniItems, ...mdItems, ...localMatches];
+      const combined = [...aniItems, ...comickItems, ...mdItems, ...shikiAnimes, ...shikiMangas, ...localMatches];
       const seen = new Set<string>();
       const items: MediaItem[] = [];
       for (const item of combined) {
@@ -9092,19 +9172,23 @@ async function startServer() {
     const origin = String(req.query.origin || 'All') as MediaOrigin | 'All';
     const genre = String(req.query.genre || 'All');
     const language = String(req.query.language || 'All');
-    const includeAdult = req.query.includeAdult === '1' || req.query.includeAdult === 'true';
+    const includeAdult =
+      req.query.kidsMode === '1'
+        ? false
+        : req.query.includeAdult === '0' || req.query.includeAdult === 'false'
+          ? false
+          : true;
     const isBrowseMode = req.query.browse === '1';
 
-    const localResults = filterHomepageSfwItems(
-      filterAndRankMedia(WORLDWIDE_CATALOG, {
-        query,
-        mode,
-        mediaType,
-        origin,
-        genre,
-        language,
-      })
-    );
+    const rawLocalResults = filterAndRankMedia(WORLDWIDE_CATALOG, {
+      query,
+      mode,
+      mediaType,
+      origin,
+      genre,
+      language,
+    });
+    const localResults = includeAdult ? rawLocalResults : filterHomepageSfwItems(rawLocalResults);
 
     if (query.length < 2) {
       if (isBrowseMode) {
@@ -9362,7 +9446,7 @@ async function startServer() {
       const GLOBAL_API_BUDGET_MS = 2500;
 
       const wantUncensoredBoostQuery =
-        shouldQueryAdult && adultIntent && !/\b(uncensored|no[\s-]*sensor)\b/i.test(query);
+        shouldQueryAdult && !/\b(uncensored|no[\s-]*sensor)\b/i.test(query);
 
       const tasks: Array<Promise<MediaItem[]>> = [
         wantAnime ? withSearchTimeBudget(fetchOploverzSearch(query), SCRAPER_BUDGET_MS, []) : Promise.resolve([]),
@@ -9614,8 +9698,8 @@ async function startServer() {
       const bHasStream = b.sankaAnimeId || /weebcentral/i.test(b.sourceLabel) ? 4 : 0;
       const aOfficial = !/mangadex/i.test(a.sourceLabel) ? 3 : 0;
       const bOfficial = !/mangadex/i.test(b.sourceLabel) ? 3 : 0;
-      const aUncensored = includeAdult && isUncensoredOrAdultReleaseTitle(a.title) ? 18 : 0;
-      const bUncensored = includeAdult && isUncensoredOrAdultReleaseTitle(b.title) ? 18 : 0;
+      const aUncensored = includeAdult && isUncensoredOrAdultReleaseTitle(a.title) ? 24 : 0;
+      const bUncensored = includeAdult && isUncensoredOrAdultReleaseTitle(b.title) ? 24 : 0;
       const aScore = aMatch + aExactType + aHasStream + aOfficial + aUncensored;
       const bScore = bMatch + bExactType + bHasStream + bOfficial + bUncensored;
       if (bScore !== aScore) return bScore - aScore;

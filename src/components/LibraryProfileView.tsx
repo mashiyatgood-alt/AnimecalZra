@@ -386,7 +386,7 @@ export function LibraryProfileView({
               <p className="text-xs text-[#9BA1AE]">
                 {locale === 'bn'
                   ? 'ইনকগনিটো চালু থাকলে দেখা, পড়া বা সার্চ হিস্ট্রি সেভ হবে না। ১৮+ বিভাগ চাইলে Hide বা Unhide করতে পারবেন।'
-                  : 'Pause watch/read history and search saving with Incognito Mode, or hide/unhide the discreet non-explicit 18+ Mature Hub.'}
+                  : 'Pause watch/read history and search saving with Incognito Mode, or hide/unhide the discreet 18+ Uncensored Mature Hub.'}
               </p>
             </div>
             <button
@@ -418,12 +418,12 @@ export function LibraryProfileView({
                 <button
                   type="button"
                   onClick={() => setMatureHubHidden(!matureHubHidden)}
-                  className="px-3.5 py-2 rounded-xl bg-[#161224] hover:bg-[#1f1933] border border-[#a855f7]/35 text-xs font-semibold text-[#e9d5ff] flex items-center gap-1.5 min-h-[38px]"
+                  className="px-3.5 py-2 rounded-xl bg-[#161224] hover:bg-[#1f1933] border border-[#a855f7]/35 text-xs font-semibold text-[#e9d5ff] flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
                 >
                   {matureHubHidden ? (
-                    <Eye className="w-3.5 h-3.5 text-[#c084fc]" aria-hidden="true" />
+                    <Eye className="w-3.5 h-3.5 text-[#c084fc] shrink-0" aria-hidden="true" />
                   ) : (
-                    <EyeOff className="w-3.5 h-3.5 text-[#c084fc]" aria-hidden="true" />
+                    <EyeOff className="w-3.5 h-3.5 text-[#c084fc] shrink-0" aria-hidden="true" />
                   )}
                   <span>
                     {matureHubHidden
@@ -442,18 +442,18 @@ export function LibraryProfileView({
                       setMatureHubHidden(false);
                       onOpenMatureHub();
                     }}
-                    className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-center gap-1.5 min-h-[38px]"
+                    className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
                   >
-                    <ShieldCheck className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                    <ShieldCheck className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
                     <span>{locale === 'bn' ? '১৮+ হাব খুলুন' : 'Open Mature Hub'}</span>
                   </button>
                 )}
                 <button
                   type="button"
                   onClick={() => revokeAgeVerification18()}
-                  className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-semibold text-[#CBD0DA] flex items-center gap-1.5 min-h-[38px]"
+                  className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-xs font-semibold text-[#CBD0DA] flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
                 >
-                  <Lock className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                  <Lock className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
                   <span>{locale === 'bn' ? '১৮+ লক করুন' : 'Lock 18+'}</span>
                 </button>
               </>
@@ -461,9 +461,9 @@ export function LibraryProfileView({
               <button
                 type="button"
                 onClick={() => setPrivacyAgeModalOpen(true)}
-                className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-center gap-1.5 min-h-[38px]"
+                className="px-3.5 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/35 text-xs font-semibold text-rose-200 flex items-center gap-1.5 min-h-[38px] whitespace-nowrap"
               >
-                <Lock className="w-3.5 h-3.5 text-rose-300" aria-hidden="true" />
+                <Lock className="w-3.5 h-3.5 text-rose-300 shrink-0" aria-hidden="true" />
                 <span>{locale === 'bn' ? '১৮+ হাব আনলক করুন' : 'Unlock 18+ Hub'}</span>
               </button>
             )}
@@ -521,7 +521,7 @@ export function LibraryProfileView({
         <button
           type="button"
           onClick={() => openPricingModal()}
-          className="soraka-btn-primary px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 min-h-[44px] shrink-0"
+          className="soraka-btn-primary w-full sm:w-auto px-5 py-2.5 text-xs sm:text-sm font-bold rounded-xl flex items-center justify-center gap-2 min-h-[44px] whitespace-nowrap shrink-0"
         >
           <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
           <span>

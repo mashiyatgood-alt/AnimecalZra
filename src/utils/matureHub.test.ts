@@ -80,35 +80,32 @@ test('MATURE_HUB_TABS defines all 5 sub-sections including Latest & News with ex
   assert.ok(MATURE_HUB_TABS[4].genres.includes('Fresh Manhwa'));
 });
 
-test('isSafeMatureCatalogItem blocks explicit/pornographic/hentai/doujinshi entries', () => {
+test('isSafeMatureCatalogItem allows explicit/uncensored/hentai/doujinshi entries in the 18+ hub', () => {
   assert.equal(isSafeMatureCatalogItem(makeItem({ title: 'Steins;Gate', isAdult: false })), true);
-  assert.equal(isSafeMatureCatalogItem(makeItem({ title: 'Explicit Title', isAdult: true })), false);
+  assert.equal(isSafeMatureCatalogItem(makeItem({ title: 'Explicit Title', isAdult: true })), true);
   assert.equal(
     isSafeMatureCatalogItem(makeItem({ title: 'Adult Rated', contentRating: 'adult' })),
-    false
+    true
   );
   assert.equal(
     isSafeMatureCatalogItem(makeItem({ title: 'Some Hentai OVA', genres: ['Hentai'] })),
-    false
-  );
-  assert.equal(
-    isSafeMatureCatalogItem(makeItem({ title: 'Haikyuu!! Unofficial Fanbook', genres: ['Comedy'] })),
-    false
+    true
   );
   assert.equal(
     isSafeMatureCatalogItem(makeItem({ title: 'Secret Pornhwa Comic', genres: ['Romance'] })),
-    false
+    true
   );
+  assert.equal(isSafeMatureCatalogItem(null), false);
 });
 
-test('filterAndSortMatureItems filters by format, genre, dedupes, and sorts', () => {
+test('filterAndSortMatureItems filters by format, genre, dedupes, includes explicit, and sorts', () => {
   const items: MediaItem[] = [
     makeItem({ id: 'a1', title: 'Berserk', mediaType: 'Manga', rating: 9.5, popularity: 900, year: 1989, genres: ['Seinen', 'Dark Fantasy'] }),
     makeItem({ id: 'a2', title: 'berserk', mediaType: 'Manga', rating: 8.0, popularity: 200, year: 1990, genres: ['Seinen'] }),
     makeItem({ id: 'a3', title: 'Monster', mediaType: 'Manga', rating: 9.2, popularity: 700, year: 1994, genres: ['Seinen', 'Psychological'] }),
     makeItem({ id: 'a4', title: 'Solo Leveling', mediaType: 'Manhwa', origin: 'Korean', rating: 8.7, popularity: 999, year: 2018, genres: ['Action', 'Dark Fantasy'] }),
     makeItem({ id: 'a5', title: 'Steins;Gate', mediaType: 'Anime', rating: 9.1, popularity: 950, year: 2011, genres: ['Psychological', 'Thriller'] }),
-    makeItem({ id: 'a6', title: 'Blocked Hentai', mediaType: 'Anime', isAdult: true, rating: 9.9, popularity: 9999 }),
+    makeItem({ id: 'a6', title: 'Uncensored Hentai OVA', mediaType: 'Anime', isAdult: true, contentRating: 'adult', rating: 9.9, popularity: 9999, genres: ['Hentai'] }),
   ];
 
   const manga = filterAndSortMatureItems(items, { tab: 'manga', genre: 'All', sort: 'popular' });
@@ -121,7 +118,7 @@ test('filterAndSortMatureItems filters by format, genre, dedupes, and sorts', ()
   assert.deepEqual(manhwa.map((m) => m.title), ['Solo Leveling']);
 
   const anime = filterAndSortMatureItems(items, { tab: 'anime', sort: 'newest' });
-  assert.deepEqual(anime.map((m) => m.title), ['Steins;Gate']);
+  assert.deepEqual(anime.map((m) => m.title), ['Uncensored Hentai OVA', 'Steins;Gate']);
 });
 
 test('nav link visibility, access gating, hide toggle, and incognito storage', () => {
@@ -153,7 +150,7 @@ test('nav link visibility, access gating, hide toggle, and incognito storage', (
   assert.equal(shouldPersistActivity({ incognitoMode: false }), true);
 });
 
-test('mergeMatureCatalogPages appends new safe titles and deduplicates across pages', () => {
+test('mergeMatureCatalogPages appends explicit & safe titles and deduplicates across pages', () => {
   const page1 = [
     makeItem({ id: 'a1', title: 'Monster', mediaType: 'Anime' }),
     makeItem({ id: 'a2', title: 'Steins;Gate', mediaType: 'Anime' }),
@@ -162,18 +159,18 @@ test('mergeMatureCatalogPages appends new safe titles and deduplicates across pa
     makeItem({ id: 'a2', title: 'Steins;Gate', mediaType: 'Anime' }),
     makeItem({ id: 'a3', title: 'monster', mediaType: 'Anime' }),
     makeItem({ id: 'a4', title: 'Vinland Saga', mediaType: 'Anime' }),
-    makeItem({ id: 'a5', title: 'Blocked Explicit', mediaType: 'Anime', isAdult: true }),
+    makeItem({ id: 'a5', title: 'Explicit Adult OVA', mediaType: 'Anime', isAdult: true, contentRating: 'adult' }),
   ];
 
   const merged = mergeMatureCatalogPages(page1, page2);
-  assert.equal(merged.addedCount, 1);
+  assert.equal(merged.addedCount, 2);
   assert.deepEqual(
     merged.items.map((m) => m.title),
-    ['Monster', 'Steins;Gate', 'Vinland Saga']
+    ['Monster', 'Steins;Gate', 'Vinland Saga', 'Explicit Adult OVA']
   );
 });
 
-test('filterAndSortMatureItems prioritizes non-explicit suggestive R+ titles on popular sort', () => {
+test('filterAndSortMatureItems prioritizes uncensored > explicit adult > suggestive > safe on popular sort', () => {
   const items: MediaItem[] = [
     makeItem({
       id: 'safe-high',
@@ -195,7 +192,7 @@ test('filterAndSortMatureItems prioritizes non-explicit suggestive R+ titles on 
     }),
     makeItem({
       id: 'rplus-2',
-      title: 'Prison School',
+      title: 'Prison School [Uncensored]',
       mediaType: 'Anime',
       popularity: 9200,
       rating: 7.6,
@@ -203,10 +200,10 @@ test('filterAndSortMatureItems prioritizes non-explicit suggestive R+ titles on 
       contentRating: 'suggestive',
     }),
     makeItem({
-      id: 'blocked-rx',
-      title: 'Blocked Explicit OVA',
+      id: 'adult-rx',
+      title: 'Explicit Adult OVA',
       mediaType: 'Anime',
-      popularity: 99999,
+      popularity: 7000,
       rating: 9.9,
       genres: ['Hentai'],
       contentRating: 'adult',
@@ -217,13 +214,13 @@ test('filterAndSortMatureItems prioritizes non-explicit suggestive R+ titles on 
   const popular = filterAndSortMatureItems(items, { tab: 'anime', genre: 'All', sort: 'popular' });
   assert.deepEqual(
     popular.map((m) => m.title),
-    ['Prison School', 'High School DxD', 'Safe Seinen Series']
+    ['Prison School [Uncensored]', 'Explicit Adult OVA', 'High School DxD', 'Safe Seinen Series']
   );
 
   const byRating = filterAndSortMatureItems(items, { tab: 'anime', genre: 'All', sort: 'rating' });
   assert.deepEqual(
     byRating.map((m) => m.title),
-    ['Safe Seinen Series', 'Prison School', 'High School DxD']
+    ['Explicit Adult OVA', 'Safe Seinen Series', 'Prison School [Uncensored]', 'High School DxD']
   );
 });
 
@@ -235,18 +232,19 @@ test('isGenuineMatureHubItem blocks mainstream shonen leaks and generic Action/A
   assert.equal(isGenuineMatureHubItem(makeItem({ title: 'Jujutsu Kaisen', genres: ['Action', 'Horror'] })), false);
   assert.equal(isGenuineMatureHubItem(makeItem({ title: 'Generic Shonen Quest', genres: ['Action', 'Adventure'], contentRating: 'safe' })), false);
   assert.equal(isGenuineMatureHubItem(makeItem({ title: 'High School DxD', genres: ['Ecchi', 'Harem'], contentRating: 'suggestive' })), true);
+  assert.equal(isGenuineMatureHubItem(makeItem({ title: 'Explicit Hentai OVA', genres: ['Hentai'], isAdult: true, contentRating: 'adult' })), true);
 });
 
-test('filterAndSortMatureItems keeps news tab free of explicit and mainstream shonen leaks', () => {
+test('filterAndSortMatureItems keeps news tab free of mainstream shonen leaks while allowing explicit/uncensored', () => {
   const mixed: MediaItem[] = [
     makeItem({ id: 'n1', title: 'New Ecchi Series', mediaType: 'Anime', year: 2026, genres: ['Ecchi', 'Comedy'], contentRating: 'suggestive' }),
     makeItem({ id: 'n2', title: 'One Piece New Arc', mediaType: 'Anime', year: 2026, genres: ['Action', 'Adventure'], contentRating: 'suggestive' }),
-    makeItem({ id: 'n3', title: 'Explicit Leak', mediaType: 'Manga', year: 2026, genres: ['Hentai'], isAdult: true, contentRating: 'adult' }),
+    makeItem({ id: 'n3', title: 'Explicit Uncensored Leak', mediaType: 'Manga', year: 2026, genres: ['Hentai'], isAdult: true, contentRating: 'adult' }),
     makeItem({ id: 'n4', title: 'Fresh Mature Manhwa', mediaType: 'Manhwa', origin: 'Korean', year: 2026, genres: ['Romance', 'Drama'], contentRating: 'suggestive' }),
   ];
   const filtered = filterAndSortMatureItems(mixed, { tab: 'news', genre: 'All', sort: 'newest' });
   assert.deepEqual(
     filtered.map((m) => m.title),
-    ['New Ecchi Series', 'Fresh Mature Manhwa']
+    ['New Ecchi Series', 'Explicit Uncensored Leak', 'Fresh Mature Manhwa']
   );
 });
