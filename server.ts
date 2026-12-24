@@ -58,6 +58,11 @@ import {
 } from './src/utils/onlineSubtitleServer.ts';
 import { EMPTY_SKIP_TIMES, parseAniSkipResponse, type EpisodeSkipTimes } from './src/utils/aniSkip.ts';
 import {
+  isEligibleFranchiseNode,
+  sortAndLabelFranchiseSeasons,
+  type RawRelationNode,
+} from './src/utils/seasonHelpers.ts';
+import {
   parseMangaPillChapterImagesHtml,
   parseMangaPillChapterListHtml,
   parseMangaPillSearchHtml,
@@ -10952,6 +10957,222 @@ async function startServer() {
       manga: linked,
     });
     res.json({ manga: linked });
+  });
+
+  // Multi-Season Franchise & Relations Graph Resolver (Season 1, 2, 3, 4, Movies, OVAs, Specials)
+  const animeSeasonsCache = new Map<string, { expiresAt: number; payload: any }>();
+
+  app.get('/api/anime/seasons', async (req, res) => {
+    const title = String(req.query.title || '').trim();
+    const nativeTitle = String(req.query.nativeTitle || '').trim();
+    const currentItemId = String(req.query.id || '').trim();
+    const malIdParam = Number(req.query.malId || 0);
+    const isKidsMode = req.query.kidsMode === '1';
+    const includeAdult = isKidsMode
+      ? false
+      : req.query.includeAdult === '0' || req.query.includeAdult === 'false'
+        ? false
+        : true;
+
+    if (!title) {
+      res.json({ found: false, currentId: currentItemId, franchiseTitle: '', seasons: [], nextSeriesSeason: null });
+      return;
+    }
+
+    const cacheKey = `${title.toLowerCase()}::${malIdParam || 0}::adult=${includeAdult ? 1 : 0}`;
+    const cached = animeSeasonsCache.get(cacheKey);
+    if (cached && Date.now() < cached.expiresAt) {
+      res.json(cached.payload);
+      return;
+    }
+
+    const mediaFields = `
+      id idMal type format status countryOfOrigin episodes nextAiringEpisode { episode }
+      averageScore popularity seasonYear isAdult siteUrl
+      startDate { year month day }
+      title { romaji english native }
+      synonyms
+      genres
+      description(asHtml: false)
+      coverImage { large extraLarge }
+      bannerImage
+      studios(isMain: true) { nodes { name } }
+      trailer { id site }
+    `;
+
+    const relationsFields = `
+      relations {
+        edges {
+          relationType
+          node {
+            ${mediaFields}
+          }
+        }
+      }
+    `;
+
+    const collected = new Map<number, RawRelationNode>();
+    const visitedIds = new Set<number>();
+    const frontierIds = new Set<number>();
+
+    const recordNode = (raw: any, relationType: string, enqueueForExpansion: boolean) => {
+      const nid = Number(raw?.id || 0);
+      if (!Number.isFinite(nid) || nid <= 0) return;
+      if (!isEligibleFranchiseNode(raw, relationType, includeAdult)) return;
+
+      const mediaItem = mapAniListMedia(raw);
+      const startYear = Number(raw.startDate?.year || raw.seasonYear || mediaItem.year || 0);
+      const startMonth = Number(raw.startDate?.month || 1);
+      const startDay = Number(raw.startDate?.day || 1);
+
+      const prev = collected.get(nid);
+      if (!prev || (prev.relationType !== 'SELF' && relationType === 'SELF')) {
+        collected.set(nid, {
+          anilistId: nid,
+          format: String(raw.format || 'TV').toUpperCase(),
+          relationType,
+          startYear,
+          startMonth,
+          startDay,
+          isAdult: Boolean(raw.isAdult),
+          mediaItem,
+        });
+      }
+
+      if (
+        enqueueForExpansion &&
+        !visitedIds.has(nid) &&
+        collected.size < 26 &&
+        ['SELF', 'PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY'].includes(relationType)
+      ) {
+        frontierIds.add(nid);
+      }
+    };
+
+    let rootAnilistId: number | undefined;
+    try {
+      const searchTerms = Array.from(
+        new Set([
+          title,
+          title.replace(/\s*(?::\s*)?(?:the\s+)?(?:final\s+season|season\s*\d+|part\s*\d+|cour\s*\d+|s\d+)$/i, '').trim(),
+          nativeTitle,
+        ])
+      )
+        .filter((s) => s.length >= 2)
+        .slice(0, 3);
+
+      const rootQuery = `
+        query ($search: String, $idMal: Int) {
+          byMal: Media(idMal: $idMal, type: ANIME${includeAdult ? '' : ', isAdult: false'}) {
+            ${mediaFields}
+            ${relationsFields}
+          }
+          bySearch: Media(search: $search, type: ANIME, sort: SEARCH_MATCH${includeAdult ? '' : ', isAdult: false'}) {
+            ${mediaFields}
+            ${relationsFields}
+          }
+        }
+      `;
+      const searchOnlyQuery = `
+        query ($search: String) {
+          bySearch: Media(search: $search, type: ANIME, sort: SEARCH_MATCH${includeAdult ? '' : ', isAdult: false'}) {
+            ${mediaFields}
+            ${relationsFields}
+          }
+        }
+      `;
+
+      let rootMedia: any = null;
+      for (let i = 0; i < searchTerms.length; i++) {
+        const term = searchTerms[i];
+        const useMal = i === 0 && Number.isFinite(malIdParam) && malIdParam > 0;
+        const aniRes = await fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({
+            query: useMal ? rootQuery : searchOnlyQuery,
+            variables: useMal ? { search: term, idMal: malIdParam } : { search: term },
+          }),
+          signal: AbortSignal.timeout(5500),
+        });
+        if (!aniRes.ok) continue;
+        const aniJson: any = await aniRes.json();
+        rootMedia = aniJson?.data?.byMal || aniJson?.data?.bySearch || null;
+        if (rootMedia?.id) break;
+      }
+
+      if (rootMedia?.id) {
+        rootAnilistId = Number(rootMedia.id);
+        visitedIds.add(rootAnilistId);
+        recordNode(rootMedia, 'SELF', false);
+        const edges: any[] = Array.isArray(rootMedia.relations?.edges)
+          ? rootMedia.relations.edges
+          : [];
+        for (const edge of edges) {
+          recordNode(edge?.node, String(edge?.relationType || 'OTHER').toUpperCase(), true);
+        }
+      }
+
+      // BFS up to 2 additional batched GraphQL hops so full chains (Season 1 -> 2 -> 3 -> 4 -> Movie) resolve
+      for (let hop = 0; hop < 2 && frontierIds.size > 0 && collected.size < 24; hop++) {
+        const batch = Array.from(frontierIds)
+          .filter((id) => !visitedIds.has(id))
+          .slice(0, 6);
+        frontierIds.clear();
+        if (batch.length === 0) break;
+        for (const id of batch) visitedIds.add(id);
+
+        const aliasBlocks = batch
+          .map(
+            (id, idx) =>
+              `m${idx}: Media(id: ${Math.floor(id)}, type: ANIME${includeAdult ? '' : ', isAdult: false'}) { id ${relationsFields} }`
+          )
+          .join('\n');
+
+        const hopRes = await fetch('https://graphql.anilist.co', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ query: `query { ${aliasBlocks} }` }),
+          signal: AbortSignal.timeout(5500),
+        });
+        if (!hopRes.ok) break;
+        const hopJson: any = await hopRes.json();
+        const dataObj = hopJson?.data || {};
+        for (const key of Object.keys(dataObj)) {
+          const edges: any[] = Array.isArray(dataObj[key]?.relations?.edges)
+            ? dataObj[key].relations.edges
+            : [];
+          for (const edge of edges) {
+            recordNode(edge?.node, String(edge?.relationType || 'OTHER').toUpperCase(), true);
+          }
+        }
+      }
+    } catch {
+      // Return empty/partial results gracefully if AniList is temporarily slow
+    }
+
+    const { franchiseTitle, seasons, nextSeriesSeason } = sortAndLabelFranchiseSeasons(
+      Array.from(collected.values()),
+      title,
+      rootAnilistId
+    );
+
+    const payload = {
+      found: seasons.length > 0,
+      currentId: currentItemId,
+      currentAnilistId: rootAnilistId,
+      franchiseTitle,
+      seasons,
+      nextSeriesSeason,
+    };
+
+    if (animeSeasonsCache.size > 300) animeSeasonsCache.clear();
+    animeSeasonsCache.set(cacheKey, {
+      expiresAt: Date.now() + (seasons.length > 0 ? 60 * 60 * 1000 : 5 * 60 * 1000),
+      payload,
+    });
+
+    res.json(payload);
   });
 
   // Real-Time 6-Digit Pairing Code & WebSocket TV Cast Ecosystem

@@ -114,6 +114,8 @@ import { SmartDropdown } from './SmartDropdown';
 import { SorakaVideoOverlayControls } from './SorakaVideoOverlayControls';
 import { SubtitleDrawer, type AvailableSubtitleLang } from './SubtitleDrawer';
 import { WatchPartyPanel, type FloatingPartyReaction } from './WatchPartyPanel';
+import { fetchAnimeSeasonsCached } from '../utils/seasonClient';
+import type { FranchiseSeasonEntry } from '../utils/seasonHelpers';
 
 interface VideoPlayerModalProps {
   item: MediaItem;
@@ -121,6 +123,7 @@ interface VideoPlayerModalProps {
   initialWatchPartyCode?: string | null;
   autoOpenWatchParty?: boolean;
   autoCreateWatchParty?: boolean;
+  onSelectSeason?: (seasonItem: MediaItem, startEpisode?: number) => void;
   onClose: () => void;
 }
 
@@ -152,6 +155,7 @@ export function VideoPlayerModal({
   initialWatchPartyCode = null,
   autoOpenWatchParty = false,
   autoCreateWatchParty = false,
+  onSelectSeason,
   onClose,
 }: VideoPlayerModalProps) {
   const { locale: uiLanguage } = useI18n();
@@ -193,6 +197,28 @@ export function VideoPlayerModal({
     item.sankaProvider
   );
   const [resolvingSeries, setResolvingSeries] = useState<boolean>(false);
+  const [franchiseSeasons, setFranchiseSeasons] = useState<FranchiseSeasonEntry[]>([]);
+  const [nextSeriesSeason, setNextSeriesSeason] = useState<FranchiseSeasonEntry | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
+    void fetchAnimeSeasonsCached(item, { kidsMode: isKidsMode, includeAdult: !isKidsMode })
+      .then((data) => {
+        if (!active) return;
+        setFranchiseSeasons(Array.isArray(data?.seasons) ? data.seasons : []);
+        setNextSeriesSeason(data?.nextSeriesSeason || null);
+      })
+      .catch(() => {
+        if (active) {
+          setFranchiseSeasons([]);
+          setNextSeriesSeason(null);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [item, activeFamilyProfile?.kidsSafe]);
 
   useEffect(() => {
     const initial = resolveMediaEpisodes(item);
@@ -4156,8 +4182,51 @@ export function VideoPlayerModal({
           </div>
         </div>
 
-        {/* Episode Switcher with Story Sagas */}
+        {/* Episode Switcher with Franchise Seasons & Story Arcs */}
         <div className="space-y-3 pb-6">
+          {franchiseSeasons.length > 1 && onSelectSeason && (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#f0abfc]">
+                  Seasons &amp; Movies ({franchiseSeasons.length})
+                </span>
+                {nextSeriesSeason && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectSeason(nextSeriesSeason.mediaItem, 1)}
+                    className="px-2.5 py-1 text-[11px] font-bold rounded-lg bg-[#a855f7]/20 hover:bg-[#a855f7]/35 border border-[#a855f7]/50 text-[#f0abfc] transition-colors whitespace-nowrap"
+                  >
+                    Next: {nextSeriesSeason.shortLabel} →
+                  </button>
+                )}
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pb-1">
+                {franchiseSeasons.map((season) => {
+                  const isActive = season.isCurrent;
+                  return (
+                    <button
+                      key={season.anilistId}
+                      type="button"
+                      onClick={() => {
+                        if (isActive) return;
+                        onSelectSeason(season.mediaItem, 1);
+                      }}
+                      title={season.title}
+                      className={`px-3 py-1.5 text-xs font-bold rounded-lg whitespace-nowrap shrink-0 border transition-colors ${
+                        isActive
+                          ? 'bg-gradient-to-r from-[#d946ef] to-[#7c3aed] text-white border-[#a855f7]'
+                          : 'bg-[#0e0b16] text-[#CBD0DA] hover:text-white border-white/[0.08] hover:border-[#a855f7]/45'
+                      }`}
+                    >
+                      {season.shortLabel}
+                      {season.category !== 'movie' ? ` · ${season.episodeCount} EP` : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-sm font-semibold text-[#F4F5F7]">
               Episodes ({episodes.length})

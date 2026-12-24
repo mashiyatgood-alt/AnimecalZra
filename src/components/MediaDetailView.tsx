@@ -43,6 +43,8 @@ import { ScenePreviewGallery } from './ScenePreviewGallery';
 import { FeaturedMusicPlayer } from './FeaturedMusicPlayer';
 import type { MusicTrackItem } from '../utils/musicTracks';
 import { SmartDropdown } from './SmartDropdown';
+import { fetchAnimeSeasonsCached } from '../utils/seasonClient';
+import type { FranchiseSeasonEntry } from '../utils/seasonHelpers';
 
 interface MediaDetailViewProps {
   item: MediaItem;
@@ -113,10 +115,14 @@ export function MediaDetailView({
     saveOfflineChapter,
     offlineChapters,
     ageVerified18,
+    activeFamilyProfile,
   } = usePlatform();
 
   const [fetchedDetail, setFetchedDetail] = useState<MediaItem | null>(null);
   const [loadingEpisodes, setLoadingEpisodes] = useState(false);
+  const [franchiseSeasons, setFranchiseSeasons] = useState<FranchiseSeasonEntry[]>([]);
+  const [loadingSeasons, setLoadingSeasons] = useState(false);
+  const [seasonFilter, setSeasonFilter] = useState<'all' | 'series' | 'extra'>('all');
   const [linkedManga, setLinkedManga] = useState<MediaItem | null>(null);
   const [loadingLinkedManga, setLoadingLinkedManga] = useState(false);
   const [musicThemes, setMusicThemes] = useState<{
@@ -498,7 +504,46 @@ export function MediaDetailView({
     setListFilterQuery('');
     setShowTrailer(false);
     setShowCollectionPicker(false);
+    setSeasonFilter('all');
   }, [baseItem.id]);
+
+  // Fetch full multi-season franchise (Season 1, 2, 3, 4, Movies, OVAs) for anime/donghua
+  useEffect(() => {
+    if (isReadableMediaType(baseItem.mediaType)) {
+      setFranchiseSeasons([]);
+      setLoadingSeasons(false);
+      return;
+    }
+    let active = true;
+    const isKidsMode = Boolean(activeFamilyProfile?.kidsSafe);
+    setLoadingSeasons(true);
+    void fetchAnimeSeasonsCached(baseItem, { kidsMode: isKidsMode, includeAdult: !isKidsMode })
+      .then((data) => {
+        if (!active) return;
+        const list = Array.isArray(data?.seasons) ? data.seasons : [];
+        setFranchiseSeasons(list);
+      })
+      .finally(() => {
+        if (active) setLoadingSeasons(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [baseItem, activeFamilyProfile?.kidsSafe]);
+
+  const seriesSeasonsCount = useMemo(
+    () => franchiseSeasons.filter((s) => s.category === 'series').length,
+    [franchiseSeasons]
+  );
+  const extraSeasonsCount = useMemo(
+    () => franchiseSeasons.filter((s) => s.category !== 'series').length,
+    [franchiseSeasons]
+  );
+  const visibleFranchiseSeasons = useMemo(() => {
+    if (seasonFilter === 'series') return franchiseSeasons.filter((s) => s.category === 'series');
+    if (seasonFilter === 'extra') return franchiseSeasons.filter((s) => s.category !== 'series');
+    return franchiseSeasons;
+  }, [franchiseSeasons, seasonFilter]);
 
   const fullEpisodesSequence = useMemo(() => {
     if (readable) return [];
@@ -1197,11 +1242,118 @@ export function MediaDetailView({
               </div>
             </div>
 
+            {/* Real Franchise Season / Movie / OVA Switcher */}
+            {!readable && (franchiseSeasons.length > 1 || loadingSeasons) && (
+              <div className="space-y-2.5 p-3.5 sm:p-4 rounded-2xl bg-[#0e0b16]/90 border border-white/[0.08]">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-[#f0abfc]">
+                      Seasons &amp; Movies
+                    </span>
+                    {loadingSeasons && franchiseSeasons.length === 0 ? (
+                      <span className="text-[11px] text-[#9BA1AE] animate-pulse">Loading seasons...</span>
+                    ) : (
+                      <span className="text-[11px] font-mono-nums text-[#9BA1AE]">
+                        ({franchiseSeasons.length})
+                      </span>
+                    )}
+                  </div>
+                  {seriesSeasonsCount > 0 && extraSeasonsCount > 0 && (
+                    <div className="flex items-center gap-1 bg-[#161224] p-1 rounded-lg border border-white/[0.06]">
+                      {(
+                        [
+                          { id: 'all', label: `All (${franchiseSeasons.length})` },
+                          { id: 'series', label: `Seasons (${seriesSeasonsCount})` },
+                          { id: 'extra', label: `Movies & OVAs (${extraSeasonsCount})` },
+                        ] as const
+                      ).map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setSeasonFilter(tab.id)}
+                          className={`px-2.5 py-1 rounded-md text-[11px] font-semibold whitespace-nowrap transition-colors ${
+                            seasonFilter === tab.id
+                              ? 'bg-[#a855f7] text-white'
+                              : 'text-[#9BA1AE] hover:text-white'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {visibleFranchiseSeasons.length > 0 && (
+                  <div className="flex items-stretch gap-2.5 overflow-x-auto no-scrollbar pb-1">
+                    {visibleFranchiseSeasons.map((season) => {
+                      const active = season.isCurrent;
+                      return (
+                        <button
+                          key={season.anilistId}
+                          type="button"
+                          onClick={() => {
+                            if (active) return;
+                            onSelectMedia(season.mediaItem);
+                          }}
+                          className={`group flex items-center gap-2.5 px-2.5 py-2 rounded-xl border text-left transition-all shrink-0 min-w-[175px] max-w-[260px] ${
+                            active
+                              ? 'bg-[#1a1326] border-2 border-[#a855f7] text-white shadow-[0_0_16px_rgba(168,85,247,0.3)]'
+                              : 'bg-[#151122] border-white/[0.08] text-[#CBD0DA] hover:border-[#a855f7]/50 hover:text-white'
+                          }`}
+                        >
+                          <img
+                            src={season.coverUrl}
+                            alt=""
+                            loading="lazy"
+                            className="w-9 h-12 rounded-md object-cover shrink-0 border border-white/10"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-xs font-extrabold whitespace-nowrap text-white">
+                                {season.shortLabel}
+                              </span>
+                              {active && (
+                                <span className="px-1.5 py-0.5 rounded bg-white/15 border border-white/25 text-[9px] font-bold uppercase tracking-wide text-white shrink-0">
+                                  Active
+                                </span>
+                              )}
+                            </div>
+                            <p
+                              className={`text-[11px] truncate ${
+                                active
+                                  ? 'text-[#e2e8f0] font-medium'
+                                  : 'text-[#9BA1AE] group-hover:text-[#e2e8f0]'
+                              }`}
+                            >
+                              {season.subtitle || season.title}
+                            </p>
+                            <div
+                              className={`text-[10px] font-mono-nums mt-0.5 ${
+                                active
+                                  ? 'text-white/90 font-semibold'
+                                  : 'text-[#a855f7]'
+                              }`}
+                            >
+                              {season.year > 0 ? `${season.year} · ` : ''}
+                              {season.category === 'movie'
+                                ? 'Movie'
+                                : `${season.episodeCount} EP`}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Crunchyroll-Style Story Saga / Arc Selector */}
             {!readable && sagaGroups.length > 1 && !listFilterQuery.trim() && (
               <div className="space-y-2">
                 <span className="block text-[11px] font-bold uppercase tracking-wider text-[#c084fc]">
-                  Story Sagas & Seasons
+                  Story Arcs &amp; Sagas
                 </span>
                 <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
                   {sagaGroups.map((saga) => {

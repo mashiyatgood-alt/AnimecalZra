@@ -206,7 +206,14 @@ export function buildFullEpisodeSequence(
   return result;
 }
 
-const ONE_PIECE_SAGAS: Array<{ id: string; label: string; start: number; end: number }> = [
+interface ArcDefinition {
+  id: string;
+  label: string;
+  start: number;
+  end: number;
+}
+
+const ONE_PIECE_SAGAS: ArcDefinition[] = [
   { id: 'east-blue', label: 'East Blue Saga', start: 1, end: 61 },
   { id: 'alabasta', label: 'Alabasta Saga', start: 62, end: 135 },
   { id: 'sky-island', label: 'Sky Island Saga', start: 136, end: 206 },
@@ -219,19 +226,130 @@ const ONE_PIECE_SAGAS: Array<{ id: string; label: string; start: number; end: nu
   { id: 'egghead', label: 'Egghead & Elbaph', start: 1086, end: 9999 },
 ];
 
+const FRANCHISE_ARC_MAPS: Array<{
+  match: (title: string, total: number) => boolean;
+  arcs: ArcDefinition[];
+}> = [
+  {
+    match: (t, maxEp) => /\bone\s*piece\b/i.test(t) && maxEp > 61,
+    arcs: ONE_PIECE_SAGAS,
+  },
+  {
+    match: (t, maxEp) => /\bnaruto\b/i.test(t) && !/shipp?u?den/i.test(t) && maxEp > 60,
+    arcs: [
+      { id: 'land-of-waves', label: 'Land of Waves', start: 1, end: 19 },
+      { id: 'chunin-exams', label: 'Chunin Exams', start: 20, end: 67 },
+      { id: 'konoha-crush', label: 'Konoha Crush', start: 68, end: 80 },
+      { id: 'search-tsunade', label: 'Search for Tsunade', start: 81, end: 100 },
+      { id: 'sasuke-recovery', label: 'Sasuke Recovery Mission', start: 101, end: 135 },
+      { id: 'naruto-post', label: 'Post-Recovery & Finale', start: 136, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bnaruto\s*shipp?u?den\b/i.test(t) && maxEp > 100,
+    arcs: [
+      { id: 'kazekage', label: 'Kazekage Rescue', start: 1, end: 32 },
+      { id: 'tenchi-bridge', label: 'Tenchi Bridge', start: 33, end: 53 },
+      { id: 'akatsuki-suppression', label: 'Akatsuki Suppression', start: 54, end: 88 },
+      { id: 'itachi-pursuit', label: 'Itachi Pursuit & Jiraiya', start: 89, end: 151 },
+      { id: 'pains-assault', label: "Pain's Assault", start: 152, end: 175 },
+      { id: 'five-kage', label: 'Five Kage Summit', start: 176, end: 215 },
+      { id: 'shinobi-war-1', label: 'Fourth Shinobi World War', start: 216, end: 348 },
+      { id: 'shinobi-war-2', label: 'Ten-Tails & Infinite Tsukuyomi', start: 349, end: 458 },
+      { id: 'kaguya-finale', label: 'Kaguya & Finale', start: 459, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bbleach\b/i.test(t) && !/thousand[\s-]*year|tybw/i.test(t) && maxEp > 63,
+    arcs: [
+      { id: 'agent-shinigami', label: 'Substitute Shinigami', start: 1, end: 20 },
+      { id: 'soul-society', label: 'Soul Society Arc', start: 21, end: 63 },
+      { id: 'bount', label: 'The Bount Arc', start: 64, end: 109 },
+      { id: 'arrancar', label: 'Arrancar & Hueco Mundo', start: 110, end: 212 },
+      { id: 'fake-karakura', label: 'Fake Karakura Town', start: 213, end: 316 },
+      { id: 'lost-agent', label: 'Fullbring / Lost Agent', start: 317, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bhunter\s*[x×]\s*hunter\b/i.test(t) && maxEp > 75,
+    arcs: [
+      { id: 'hunter-exam', label: 'Hunter Exam', start: 1, end: 26 },
+      { id: 'heavens-arena', label: 'Heavens Arena', start: 27, end: 38 },
+      { id: 'yorknew', label: 'Yorknew City Arc', start: 39, end: 58 },
+      { id: 'greed-island', label: 'Greed Island', start: 59, end: 75 },
+      { id: 'chimera-ant', label: 'Chimera Ant Arc', start: 76, end: 136 },
+      { id: 'election', label: 'Chairman Election', start: 137, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bdragon\s*ball\s*z\b/i.test(t) && maxEp > 100,
+    arcs: [
+      { id: 'saiyan-saga', label: 'Saiyan Saga', start: 1, end: 35 },
+      { id: 'frieza-saga', label: 'Namek & Frieza Saga', start: 36, end: 117 },
+      { id: 'cell-saga', label: 'Androids & Cell Saga', start: 118, end: 199 },
+      { id: 'buu-saga', label: 'Majin Buu Saga', start: 200, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bblack\s*clover\b/i.test(t) && maxEp > 60,
+    arcs: [
+      { id: 'magic-knights', label: 'Magic Knights & Dungeon', start: 1, end: 27 },
+      { id: 'eye-midnight', label: 'Eye of the Midnight Sun', start: 28, end: 50 },
+      { id: 'royal-knights', label: 'Royal Knights Exam', start: 51, end: 84 },
+      { id: 'elf-reincarnation', label: 'Elf Reincarnation', start: 85, end: 120 },
+      { id: 'spade-kingdom', label: 'Spade Kingdom Raid', start: 121, end: 999 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bjujutsu\s*kaisen\b/i.test(t) && /season\s*2|s2|2nd/i.test(t) && maxEp >= 10 && maxEp <= 30,
+    arcs: [
+      { id: 'hidden-inventory', label: 'Hidden Inventory / Premature Death', start: 1, end: 5 },
+      { id: 'shibuya-incident', label: 'Shibuya Incident Arc', start: 6, end: 99 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\bjujutsu\s*kaisen\b/i.test(t) && !/season\s*[234]|0\b/i.test(t) && maxEp >= 18 && maxEp <= 26,
+    arcs: [
+      { id: 'fearsome-womb', label: 'Fearsome Womb & Vs. Mahito', start: 1, end: 13 },
+      { id: 'kyoto-goodwill', label: 'Kyoto Goodwill Event', start: 14, end: 21 },
+      { id: 'death-painting', label: 'Death Painting Arc', start: 22, end: 99 },
+    ],
+  },
+  {
+    match: (t, maxEp) =>
+      /\b(demon\s*slayer|kimetsu\s*no\s*yaiba)\b/i.test(t) &&
+      !/entertainment|swordsmith|hashira|mugen/i.test(t) &&
+      maxEp >= 20 &&
+      maxEp <= 28,
+    arcs: [
+      { id: 'final-selection', label: 'Final Selection & Asakusa', start: 1, end: 14 },
+      { id: 'natagumo', label: 'Mt. Natagumo Arc', start: 15, end: 21 },
+      { id: 'rehab-training', label: 'Rehabilitation Training', start: 22, end: 99 },
+    ],
+  },
+  {
+    match: (t, maxEp) => /\b(attack\s*on\s*titan|shingeki\s*no\s*kyojin)\b/i.test(t) && !/season\s*[234]|final/i.test(t) && maxEp >= 20 && maxEp <= 28,
+    arcs: [
+      { id: 'trost', label: 'Fall of Shiganshina & Trost', start: 1, end: 13 },
+      { id: 'female-titan', label: 'Female Titan Arc', start: 14, end: 99 },
+    ],
+  },
+];
+
 export function getAnimeSagaGroups(title: string, episodes: Episode[]): EpisodeSagaGroup[] {
   if (!episodes || episodes.length === 0) return [];
   const sorted = [...episodes].sort((a, b) => a.number - b.number);
-  const isOnePiece = /\bone\s*piece\b/i.test(title || '');
+  const maxEp = sorted[sorted.length - 1].number;
 
-  if (isOnePiece && sorted[sorted.length - 1].number > 61) {
+  const matchedFranchise = FRANCHISE_ARC_MAPS.find((entry) => entry.match(title || '', maxEp));
+  if (matchedFranchise) {
     const groups: EpisodeSagaGroup[] = [];
-    for (const saga of ONE_PIECE_SAGAS) {
-      const eps = sorted.filter((ep) => ep.number >= saga.start && ep.number <= saga.end);
+    for (const arc of matchedFranchise.arcs) {
+      const eps = sorted.filter((ep) => ep.number >= arc.start && ep.number <= arc.end);
       if (eps.length > 0) {
         groups.push({
-          id: saga.id,
-          label: `${saga.label} (Ep ${eps[0].number}–${eps[eps.length - 1].number})`,
+          id: arc.id,
+          label: `${arc.label} (Ep ${eps[0].number}–${eps[eps.length - 1].number})`,
           startEpisode: eps[0].number,
           endEpisode: eps[eps.length - 1].number,
           episodes: eps,
@@ -245,7 +363,7 @@ export function getAnimeSagaGroups(title: string, episodes: Episode[]): EpisodeS
     return [
       {
         id: 'all-episodes',
-        label: `Season 1 · All Episodes (${sorted[0].number}–${sorted[sorted.length - 1].number})`,
+        label: `All Episodes (${sorted[0].number}–${sorted[sorted.length - 1].number})`,
         startEpisode: sorted[0].number,
         endEpisode: sorted[sorted.length - 1].number,
         episodes: sorted,
@@ -262,7 +380,7 @@ export function getAnimeSagaGroups(title: string, episodes: Episode[]): EpisodeS
     const arcIdx = Math.floor(i / chunkSize) + 1;
     groups.push({
       id: `arc-${arcIdx}`,
-      label: `Arc ${arcIdx} · Ep ${startEp}–${endEp}`,
+      label: `Part ${arcIdx} · Ep ${startEp}–${endEp}`,
       startEpisode: startEp,
       endEpisode: endEp,
       episodes: slice,

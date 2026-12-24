@@ -2455,11 +2455,19 @@ function SorakaPlatformApp() {
       {playerState && (
         <Suspense fallback={null}>
           <VideoPlayerModal
+            key={playerState.item.id}
             item={playerState.item}
             initialEpisodeNumber={playerState.episodeNumber}
             initialWatchPartyCode={playerState.partyCode}
             autoOpenWatchParty={playerState.autoOpenWatchParty}
             autoCreateWatchParty={playerState.autoCreateWatchParty}
+            onSelectSeason={(seasonItem, startEp = 1) => {
+              setPlayerState((prev) =>
+                prev
+                  ? { ...prev, item: seasonItem, episodeNumber: startEp }
+                  : { item: seasonItem, episodeNumber: startEp }
+              );
+            }}
             onClose={() => {
               setPlayerState(null);
               setActiveWatchPartyCode(null);
